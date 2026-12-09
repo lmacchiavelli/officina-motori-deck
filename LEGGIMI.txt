@@ -1,0 +1,27 @@
+OFFICINA MOTORI PER STEAM DECK
+
+Installazione (una volta sola, in Modalita Desktop)
+1. Installa Google Chrome da Discover, se non c'e gia.
+2. Estrai questo zip nella cartella Home (tasto destro, Estrai, Estrai qui).
+   Ottieni la cartella "Officina Motori".
+3. Apri la cartella, tasto destro su "Officina Motori.sh" e scegli "Aggiungi a Steam".
+   Se la voce non c'e: apri Steam, menu Giochi, "Aggiungi un gioco non di Steam",
+   Sfoglia, scegli il file "Officina Motori.sh" (tipo di file: tutti i file).
+4. Torna in Modalita Gioco: trovi il gioco in Libreria, scheda "Non di Steam".
+
+Comandi
+- Se il controller non risponde: tasto Steam, Impostazioni controller,
+  scegli il modello "Gamepad".
+- Per uscire: tasto Steam, Esci dal gioco.
+- FPS: nel gioco, Impostazioni, Grafica, "Limite FPS". Con "Sbloccati" il gioco
+  non aspetta piu lo schermo; vale dalla volta dopo che apri il gioco.
+  Se il contatore FPS resta fermo a 90 o 60: tasto con i tre puntini, Prestazioni,
+  togli il limite dei fotogrammi.
+
+Note
+- Funziona senza internet. Il garage e i modelli importati restano salvati sul Deck.
+- Aggiornamenti automatici: ogni volta che apri il gioco con internet, il gioco controlla
+  su GitHub (github.com/lmacchiavelli/officina-motori-deck) se c'e una versione nuova e
+  la installa da solo prima di partire. Senza internet parte la versione che hai gia.
+  Garage e opzioni restano.
+- Se qualcosa non parte, guarda il file avvio.log nella cartella del gioco.
