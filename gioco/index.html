@@ -183,6 +183,8 @@ h3.ccH{margin:18px 0 6px;font-size:20px}
 .webBox ol{margin:6px 0 10px;padding-left:22px}
 .webBox .btn,.webMini{display:inline-flex;align-items:center;justify-content:center;min-height:48px;text-decoration:none;font-weight:800}
 .webMini{margin-top:8px}
+
+#deckBar{background:#ff4a35;color:#111214;font:800 15px/1.25 system-ui,-apple-system,'Segoe UI',sans-serif;letter-spacing:.08em;text-align:center;padding:7px 12px}
 </style>
 </head>
 <body>
@@ -12252,12 +12254,18 @@ function ccCatGrid(){
 (function(){
   const $=s=>document.querySelector(s);
   const APK=!!window.AndroidApp;
+  const DECK=location.hostname==='127.0.0.1'&&location.port==='47831';
+  /* Steam Deck: barra con il titolo e la versione, così si vede subito che l'aggiornamento automatico è arrivato */
+  if(DECK){const d=document.createElement('div');d.id='deckBar';d.textContent='OFFICINA MOTORI  ·  Steam Deck  ·  versione 1.16';
+    if(document.body)document.body.prepend(d);else addEventListener('DOMContentLoaded',()=>document.body.prepend(d));}
   if(!APK&&'serviceWorker' in navigator){
     addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').then(reg=>{
       reg.addEventListener('updatefound',()=>{const w=reg.installing;if(!w)return;w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)showUpd();});});
     }).catch(()=>{});});
   }
   function showUpd(){
+    /* sulla Steam Deck il lanciatore aggiorna già i file prima di aprire il gioco: niente avviso */
+    if(DECK)return;
     if($('#updBar'))return;const b=document.createElement('div');b.id='updBar';b.className='updBar';
     b.innerHTML='<span>C\'è una versione nuova del gioco.</span><button class="btn go" type="button">Aggiorna</button>';
     b.querySelector('button').onclick=()=>location.reload();document.body.append(b);
