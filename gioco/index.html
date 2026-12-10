@@ -2483,7 +2483,7 @@ function skyMini(mg,MX,MZ,MS){
 
 /* ================= MONDO 3D ================= */
 /* ---------- impostazioni (si aprono con Esc) ---------- */
-const SET_DEF={gear:'auto',abs:true,tcs:true,stm:true,steer:'assist',device:'auto',glyph:'auto',padSwap:'auto',padMap:null,dead:.12,sens:1,vib:true,quality:'media',res:'native',fov:68,particles:true,fps:false,fpsCap:'auto',vol:.8,volEng:.9,volFx:.8,volWind:.6,tsteer:'drag',tgas:'tasto',autoQ:true};
+const SET_DEF={gear:'auto',abs:true,tcs:true,stm:true,steer:'assist',device:'auto',glyph:'auto',padSwap:'auto',padMap:null,dead:.12,sens:1,vib:true,quality:'media',res:'native',fov:68,particles:true,fps:false,fpsCap:'auto',cadute:'reali',vol:.8,volEng:.9,volFx:.8,volWind:.6,tsteer:'drag',tgas:'tasto',autoQ:true};
 const SET=Object.assign({},SET_DEF);
 try{const o=JSON.parse(localStorage.getItem('officina-set')||'{}');for(const k in SET_DEF)if(o&&typeof o[k]===typeof SET_DEF[k])SET[k]=o[k];}catch(e){}
 const saveSet=()=>{try{localStorage.setItem('officina-set',JSON.stringify(SET));}catch(e){}};
@@ -2884,7 +2884,7 @@ function makeVehicle(st,c){
   VP.wh=[];
   for(const[front,zz]of[[1,a],[0,-b]])for(const sx of[1,-1]){const mc=m*(front?st.front:1-st.front)/2,f=st.fHz*(front?1:1.06),k=mc*(2*Math.PI*f)**2;VP.wh.push({front,sx,loc:new T.Vector3(sx*st.track/2,-h+rw+Ls,zz),mc,k,c:2*st.zeta*Math.sqrt(k*mc),L0:Ls+mc*g/k,Lmin:Ls-st.bump,Lmax:Ls+st.droop,arb:(front?st.arbF:st.arbR)*k});}
   VP.share=st.split===1?[.5,.5,0,0]:st.split===0?[0,0,.5,.5]:[st.split/2,st.split/2,(1-st.split)/2,(1-st.split)/2];
-  VP.bias=[.31,.31,.19,.19];
+  VP.bias=isMotoC(c)?[.36,.36,.14,.14]:[.31,.31,.19,.19];
   const yb=VP.clr-h+.03,yt=H-h-.03,hx=W/2*.9,hz=L/2*.92,zc=-VP.zcg;
   VP.pts=[[hx,yb,zc+hz],[-hx,yb,zc+hz],[hx,yb,zc-hz],[-hx,yb,zc-hz],[hx*.8,yt,zc+L*.15],[-hx*.8,yt,zc+L*.15],[hx*.8,yt,zc-L*.2],[-hx*.8,yt,zc-L*.2],[0,yb,zc],[0,yt,zc],[hx,(yb+yt)/2,zc],[-hx,(yb+yt)/2,zc]].map(p=>new T.Vector3(...p));
 }
@@ -2913,7 +2913,7 @@ const SPAWNS_TEST=[['tcen','Centro'],['tkick','Trampolini'],['tjump','Salto gran
 const SPAWNS_SKY=[['scp','Ultimo punto di controllo'],['sstart','Ricomincia da capo']];
 const spawnList=()=>WD.map==='test'?SPAWNS_TEST:WD.map==='sky'?SPAWNS_SKY:SPAWNS_MAIN;
 function spawn(k){
-  const T=THREE,[x,z,psi]=spawnPos(k);WD.spawnAt=k;if(WD.map==='sky'&&k==='sstart')skyReset();
+  if(WD.crash)crashAbort();const T=THREE,[x,z,psi]=spawnPos(k);WD.spawnAt=k;if(WD.map==='sky'&&k==='sstart')skyReset();
   /* l'auto nasce appoggiata al terreno: beccheggio e rollio presi dalla pendenza sotto le ruote */
   const fx=Math.sin(psi),fz=Math.cos(psi),hl=VP.L*.38,hw=VP.W*.38,hF=hAt(x+fx*hl,z+fz*hl),hB=hAt(x-fx*hl,z-fz*hl),hX1=hAt(x+fz*hw,z-fx*hw),hX0=hAt(x-fz*hw,z+fx*hw);
   const ez=new T.Vector3(fx*2*hl,hF-hB,fz*2*hl).normalize(),ex=new T.Vector3(fz*2*hw,hX1-hX0,-fx*2*hw).normalize();ex.addScaledVector(ez,-ex.dot(ez)).normalize();const ey=new T.Vector3().crossVectors(ez,ex);
@@ -2960,8 +2960,8 @@ function vStep(dt,inp){
   if(st.moto){
     /* moto: il comando decide la piega, la piega cresce con i tempi di una moto vera e la curva segue la piega.
        Cosi un tocco leggero non butta la moto da un lato all'altro. Da ferma o quasi si gira il manubrio direttamente */
-    const sf=SURF[V.wh[0].surf|0]||SURF[1],mu=sf.a?st.mu:st.dirtMu*sf.m,fm=c01((vf-3)/8),sa=Math.abs(inp.steer),phT=Math.sign(inp.steer)*Math.min(1,sa*(1.6-.6*sa))*Math.min(.96,Math.atan(1.1*mu))*fm,w0=12;
-    V.mlv=clamp((V.mlv||0)+(w0*w0*(phT-(V.ml||0))-2*w0*(V.mlv||0))*dt,-3,3);V.ml=(V.ml||0)+V.mlv*dt;
+    const sf=SURF[V.wh[0].surf|0]||SURF[1],mu=sf.a?st.mu:st.dirtMu*sf.m,fm=c01((vf-3)/8),sa=Math.abs(inp.steer),gy=1+Math.max(0,vf-10)/38,stand=1-.22*c01(brk)*c01((vf-5)/10),phT=Math.sign(inp.steer)*Math.min(1,sa*(1.6-.6*sa))*Math.min(.96,Math.atan(1.1*mu))*fm*stand,w0=12/gy,rl=3/(1+Math.max(0,vf-10)/55);
+    V.mlv=clamp((V.mlv||0)+(w0*w0*(phT-(V.ml||0))-2*w0*(V.mlv||0))*dt,-rl,rl);V.ml=(V.ml||0)+V.mlv*dt;
     const v2=Math.max(vf,2),rD=g*Math.tan(V.ml)/v2,yaw=V.w.dot(EY),onG=V.wh[0].contact||V.wh[1].contact;
     /* la parte integrale recupera il sottosterzo delle gomme alle velocita alte; si scarica da sola quando non serve */
     V.mI=clamp(((V.mI||0)+(onG&&fm>.5?(rD-yaw)*dt*1.1:0))*(1-dt*.6),-.1,.1);
@@ -3105,14 +3105,14 @@ function shiftReq(dir){
   else{if(V.gear>1){let ws=0;for(let i=0;i<4;i++)ws+=V.wh[i].om*VP.share[i];const nr=ws*st.ratios[V.gear-2]*st.final*30/Math.PI;if(nr>st.red*1.04){flash('Scalata rifiutata: fuorigiri');return;}V.gear--;V.shiftT=st.shift*(SET.gear==='manc'&&V.clutch>.5?.35:1);AE.shift();}else if(!V.rev&&Math.abs(vf)<1.5){if(st.moto){flash('In moto non c\'è la retromarcia: da ferma tieni premuto il freno e il pilota va indietro a piedi');return;}V.rev=true;flash('Retromarcia');}}
 }
 function rwPush(dt){rwT+=dt;if(rwT<.1)return;rwT=0;RW.push({p:V.p.clone(),q:V.q.clone(),v:V.v.clone(),w:V.w.clone(),om:V.wh.map(w=>w.om),L:V.wh.map(w=>w.L),gear:V.gear,rev:V.rev,we:V.we});if(RW.length>150)RW.shift();}
-function rewind(){if(WD.map==='sky'){flash('Qui non si riavvolge: se cadi riparti dal punto di controllo');return;}if(RW.length<3){flash('Niente da riavvolgere');return;}let s=null;for(let i=0;i<30&&RW.length>1;i++)s=RW.pop();s=RW[RW.length-1]||s;V.p.copy(s.p);V.q.copy(s.q);V.v.copy(s.v);V.w.copy(s.w);V.wh.forEach((w,i)=>{w.om=s.om[i];w.L=w.Lp=s.L[i];});Object.assign(V,{gear:s.gear,rev:s.rev,we:s.we,locked:false});LAP.cnt=-9;LT.armed=false;HC.run=false;WD.camSnap=true;flash('Riavvolto di 3 secondi');}
-function resetUpright(){_a.set(0,0,1).applyQuaternion(V.q);const yaw=Math.atan2(_a.x,_a.z);V.q.setFromAxisAngle(UP,yaw);V.p.y=hAt(V.p.x,V.p.z)+VP.h+.35;V.v.set(0,0,0);V.w.set(0,0,0);V.wh.forEach(w=>{w.om=0;w.L=w.Lp=VP.Ls;});V.rev=false;V.walk=false;V.ml=0;V.mlv=0;V.mI=0;V.gear=1;WD.camSnap=true;flash(WD.car&&WD.car.moto?"Moto raddrizzata":"Auto raddrizzata");}
+function rewind(){if(WD.crash){if(WD.crash.t<.5)return;crashEnd(false);}if(WD.map==='sky'){flash('Qui non si riavvolge: se cadi riparti dal punto di controllo');return;}if(RW.length<3){flash('Niente da riavvolgere');return;}let s=null;for(let i=0;i<30&&RW.length>1;i++)s=RW.pop();s=RW[RW.length-1]||s;V.p.copy(s.p);V.q.copy(s.q);V.v.copy(s.v);V.w.copy(s.w);V.wh.forEach((w,i)=>{w.om=s.om[i];w.L=w.Lp=s.L[i];});Object.assign(V,{gear:s.gear,rev:s.rev,we:s.we,locked:false});LAP.cnt=-9;LT.armed=false;HC.run=false;WD.camSnap=true;flash('Riavvolto di 3 secondi');}
+function resetUpright(){if(WD.crash){if(WD.crash.t>.5)crashEnd(true);return;}_a.set(0,0,1).applyQuaternion(V.q);const yaw=Math.atan2(_a.x,_a.z);V.q.setFromAxisAngle(UP,yaw);V.p.y=hAt(V.p.x,V.p.z)+VP.h+.35;V.v.set(0,0,0);V.w.set(0,0,0);V.wh.forEach(w=>{w.om=0;w.L=w.Lp=VP.Ls;});V.rev=false;V.walk=false;V.ml=0;V.mlv=0;V.mI=0;V.gear=1;WD.camSnap=true;flash(WD.car&&WD.car.moto?"Moto raddrizzata":"Auto raddrizzata");}
 function obCollide(){
   const rad=VP.W*.5;
   for(const s of[-1,0,1]){const cx=V.p.x+EZ.x*s*VP.L*.32,cz=V.p.z+EZ.z*s*VP.L*.32,kx=Math.floor(cx/16),kz=Math.floor(cz/16);
     for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){const arr=OB.cells.get((kx+dx)*4099+kz+dz);if(!arr)continue;
       for(const o of arr){const ox=cx-o.x,oz=cz-o.z,d=Math.hypot(ox,oz),pen=rad+o.r-d;if(pen<=0||d<1e-4)continue;const nx=ox/d,nz=oz/d;V.p.x+=nx*pen;V.p.z+=nz*pen;const vn=V.v.x*nx+V.v.z*nz;
-        if(vn<0){const J=-1.3*vn;V.v.x+=J*nx;V.v.z+=J*nz;const rx=-nx*rad+(cx-V.p.x),rz=-nz*rad+(cz-V.p.z);V.w.y+=(rz*J*nx-rx*J*nz)*VP.m/VP.I.y*.6;V.impact=Math.max(V.impact,-vn);}}}}
+        if(vn<0){const J=-1.3*vn;V.v.x+=J*nx;V.v.z+=J*nz;const rx=-nx*rad+(cx-V.p.x),rz=-nz*rad+(cz-V.p.z);V.w.y+=(rz*J*nx-rx*J*nz)*VP.m/VP.I.y*.6;V.impact=Math.max(V.impact,-vn);V.impOb=Math.max(V.impOb||0,-vn);}}}}
 }
 
 /* ---------- comandi: tastiera, controller, touch ---------- */
@@ -3468,7 +3468,8 @@ const MOPT={
   {k:'steer',l:'Sterzo',o:[['assist','Assistito'],['sim','Simulazione']],h:'Assistito limita l\'angolo di sterzo alla massima aderenza e controsterza da solo: le auto non vanno in testacoda.'},
   {k:'stm',l:'Controllo stabilità',o:[[true,'Attivo'],[false,'Spento']],h:'Corregge le sbandate frenando e togliendo potenza. Spegnilo per derapare.'},
   {k:'tcs',l:'Controllo trazione',o:[[true,'Attivo'],[false,'Spento']]},
-  {k:'abs',l:'ABS',o:[[true,'Attivo'],[false,'Spento']]}],
+  {k:'abs',l:'ABS',o:[[true,'Attivo'],[false,'Spento']]},
+  {k:'cadute',l:'Cadute in moto',o:[['reali','Realistiche'],['urti','Solo urti forti'],['no','Mai']],h:'Realistiche: si cade negli urti, negli atterraggi storti, se la gomma scivola di traverso o se si blocca la ruota davanti in piega. Solo urti forti: si cade solo contro gli ostacoli presi in pieno.'}],
  comandi:[
   {k:'device',l:'Tipo di input',o:[['auto','Automatico'],['kb','Tastiera'],['pad','Controller']]},
   {k:'tgas',l:'Gas sullo schermo (telefono)',o:[['tasto','Premi e basta'],['scorri','Scorri per dosare']],h:'Premi e basta: il gas è tutto o niente. Scorri per dosare: più in alto tieni il dito sul pedale verde, più gas dai; la barra gialla mostra quanto. Puoi scorrere su e giù senza staccare il dito.'},
@@ -3546,7 +3547,7 @@ function menuPad(){
 
 /* ---------- apertura del mondo ---------- */
 function buildWorldCar(){
-  const st=WD.st;if(WD.car){WD.sc.remove(WD.car.root);disposeObj(WD.car.root);}
+  const st=WD.st;if(WD.crash)crashAbort();if(WD.car){WD.sc.remove(WD.car.root);disposeObj(WD.car.root);}
   const op={env:QP[SET.quality].env,low:SET.quality==='bassa',world:true},mc=(typeof ccCarVisual==='function'&&ccCarVisual(car,st,op))||buildCar(car,st,op),root=new THREE.Group();root.add(mc.grp);mc.grp.position.set(0,-VP.h,-VP.zcg);mc.root=root;WD.car=mc;WD.sc.add(root);
 }
 function disposeWorld(){
@@ -3570,7 +3571,7 @@ function openWorld(map){
   };
   if(!WD.ready){$('#wload').hidden=false;setTimeout(go,60);}else go();
 }
-function closeWorld(){if(WD.mob)phoneLeave();$('#rotate').hidden=true;TC.sa=null;WD.open=false;WD.paused=false;$('#world').hidden=true;$('#menu').hidden=true;document.body.style.overflow='';for(const k in KEYS)KEYS[k]=false;for(const k in TC)TC[k]=false;TC.sa=null;$$('#tc .on').forEach(b=>b.classList.remove('on'));AE.horn(false);if(AE.ctx)AE.update({thr:0,brk:0},0);}
+function closeWorld(){if(WD.crash)crashAbort();if(WD.mob)phoneLeave();$('#rotate').hidden=true;TC.sa=null;WD.open=false;WD.paused=false;$('#world').hidden=true;$('#menu').hidden=true;document.body.style.overflow='';for(const k in KEYS)KEYS[k]=false;for(const k in TC)TC[k]=false;TC.sa=null;$$('#tc .on').forEach(b=>b.classList.remove('on'));AE.horn(false);if(AE.ctx)AE.update({thr:0,brk:0},0);}
 
 /* ---------- cronometri ---------- */
 function timers(dt,now){
@@ -3598,7 +3599,7 @@ function syncCar(dt){
   if(c.sw)c.sw.rotation.z=V.delta*9;
 }
 function updateCam(dt){
-  const cam=WD.cam,mode=WD.camMode%4,spd=V.v.length();
+  const cam=WD.cam,mode=WD.crash?Math.min(1,WD.camMode%4):WD.camMode%4,spd=V.v.length();
   _R.makeRotationFromQuaternion(V.q);_R.extractBasis(EX,EY,EZ);
   const hl=Math.hypot(EZ.x,EZ.z)||1;let yaw=Math.atan2(EZ.x/hl,EZ.z/hl);
   if(spd>4&&V.v.dot(EZ)>0){const vy=Math.atan2(V.v.x,V.v.z);let d=vy-yaw;d=Math.atan2(Math.sin(d),Math.cos(d));yaw+=d*.35;}
@@ -3607,11 +3608,13 @@ function updateCam(dt){
   const orbit=WD.orbit+(WD.orbitPad||0)+(WD.lookBack?Math.PI:0);
   const fov=SET.fov+Math.min(14,spd*.12);if(Math.abs(cam.fov-fov)>.05){cam.fov=fov;cam.updateProjectionMatrix();}
   if(mode<2){
-    const mo=WD.car&&WD.car.moto,dist=mo?(mode?VP.L*1.9+5:VP.L+2.4):mode?VP.L*1.9+7:VP.L*1.15+3.5,ht=mo?(mode?VP.H+2.2:VP.H+.55):mode?VP.H+3.4:VP.H+1.05,y2=WD.cy+orbit;let px=V.p.x-Math.sin(y2)*dist,pz=V.p.z-Math.cos(y2)*dist;
-    let py=Math.max(V.p.y-VP.h+ht,hAt(px,pz)+.8);
+    /* durante una caduta la telecamera inquadra il punto di mezzo tra moto e pilota, un po' più da lontano e dall'alto */
+    const FP=WD.crash?crashFocus():V.p;
+    const mo=WD.car&&WD.car.moto,dist=mo?(mode?VP.L*1.9+5:VP.L+2.4)+(WD.crash?1.8+WD.crash.span*.5:0):mode?VP.L*1.9+7:VP.L*1.15+3.5,ht=(mo?(mode?VP.H+2.2:VP.H+.55):mode?VP.H+3.4:VP.H+1.05)+(WD.crash?.9:0),y2=WD.cy+orbit;let px=FP.x-Math.sin(y2)*dist,pz=FP.z-Math.cos(y2)*dist;
+    let py=Math.max(FP.y-VP.h+ht,hAt(px,pz)+.8);
     if(SKY.on){_a.set(px,py,pz);skyCam(_a);px=_a.x;py=_a.y;pz=_a.z;}
     if(WD.camSnap)cam.position.set(px,py,pz);else{const k=1-Math.exp(-dt*10),ky=1-Math.exp(-dt*6);cam.position.x+=(px-cam.position.x)*k;cam.position.z+=(pz-cam.position.z)*k;cam.position.y+=(py-cam.position.y)*ky;}
-    cam.lookAt(V.p.x+Math.sin(y2)*3,V.p.y-VP.h+VP.H*.6+(mode?.5:.15),V.p.z+Math.cos(y2)*3);
+    cam.lookAt(FP.x+Math.sin(y2)*(WD.crash?0:3),FP.y-VP.h+VP.H*.6+(mode?.5:.15)-(WD.crash?.4:0),FP.z+Math.cos(y2)*(WD.crash?0:3));
   }else{
     const c=WD.car,mo=c.moto,pt=mo&&mode===3?c.eyeNow():mode===2?[0,c.beltY+.24,c.zws+.55]:[c.drvX??VP.W*.21,Math.min(VP.clr+.98,c.roofY-.17)+.05,c.zws-1.05];
     _a.set(pt[0],pt[1]-VP.h,pt[2]-VP.zcg).applyQuaternion(V.q).add(V.p);cam.position.copy(_a);
@@ -3652,7 +3655,8 @@ function hud(dt,now){
   $('#hHill').textContent=HC.run?fmtT(now-HC.t0):fmtT(HC.best);$('#h100').textContent=fmtT(LT.r100);$('#h400').textContent=fmtT(LT.r400);$('#hVmax').textContent=nf(LT.vmax)+' km/h';
   const pad=WD.lastDev==='pad'&&GP.connected,g=glyphs();
   const ht=pad?`<b>${g.RT}</b> gas · <b>${g.LT}</b> freno e retro · <b>${g.A}</b> freno a mano · <b>${g.B}</b>/<b>${g.X}</b> marce · <b>${g.LB}</b> frizione · <b>${g.Y}</b> riavvolgi · <b>${g.RB}</b> visuale · <b>${g.MENU}</b> impostazioni`:`<b>W</b> gas · <b>S</b> freno e retro · <b>A D</b> sterzo · <b>Spazio</b> freno a mano · <b>E</b>/<b>Q</b> marce · <b>Maiusc</b> frizione · <b>R</b> riavvolgi · <b>C</b> visuale · <b>T</b> raddrizza · <b>Esc</b> impostazioni`;
-  if(WD.helpHtml!==ht){$('#hHelp').innerHTML=ht;WD.helpHtml=ht;}
+  const ht2=WD.car&&WD.car.moto?ht.replace('freno e retro','freno (da ferma: indietro a piedi)').replace('freno a mano','freno dietro').replace(' · <b>T</b> raddrizza',' · <b>T</b> rialza la moto'):ht;
+  if(WD.helpHtml!==ht2){$('#hHelp').innerHTML=ht2;WD.helpHtml=ht2;}
   const M=WD.mini;M.g.clearRect(0,0,200,200);M.g.drawImage(M.base,0,0);const mx=M.MX(V.p.x),mz=M.MZ(V.p.z),hl=Math.hypot(EZ.x,EZ.z)||1,fx=EZ.x/hl,fz=EZ.z/hl;
   M.g.fillStyle='#ff4a35';M.g.strokeStyle='#111';M.g.lineWidth=2;M.g.beginPath();M.g.moveTo(mx+fx*8,mz+fz*8);M.g.lineTo(mx-fx*5+fz*5,mz-fz*5-fx*5);M.g.lineTo(mx-fx*5-fz*5,mz-fz*5+fx*5);M.g.closePath();M.g.fill();M.g.stroke();
   if(SET.fps)$('#fps').textContent=Math.round(WD.fps)+' FPS';
@@ -3663,10 +3667,14 @@ function worldFrame(dt,now){
   padActions();
   const inp=readInput(dt);
   if(!WD.paused){
+    /* in moto, durante una caduta la guida è ferma: si muovono la moto coricata e il pilota */
+    if(WD.crash){crashStep(dt,inp);timers(dt,now);}
+    else{
     const n=Math.max(1,Math.ceil(dt*240)),h=dt/n;
-    V.impact=0;for(let i=0;i<n;i++)vStep(h,inp);
+    V.impact=0;V.impOb=0;for(let i=0;i<n;i++)vStep(h,inp);
     if(!isFinite(V.p.x+V.p.y+V.p.z+V.v.x+V.v.y+V.v.z+V.w.x+V.w.y+V.w.z+V.q.x+V.q.w+V.we)){spawn(WD.spawnAt||'circ');flash('Auto rimessa in pista');}
-    obCollide();rwPush(dt);timers(dt,now);
+    CR.vPre.copy(V.v);obCollide();crashCheck(dt,inp);if(!WD.crash)rwPush(dt);timers(dt,now);
+    }
   }
   syncCar(dt);updateCam(dt);effects(WD.paused?0:dt);if(WD.map==='sky')skyAnim(WD.paused?0:dt);AE.update(inp,dt);hud(dt,now);
   const cp=WD.cam.position;WD.sky.position.copy(cp);
@@ -3691,7 +3699,7 @@ function loop(now){
   requestAnimationFrame(loop);
   if(FPSL.min){if(now<FPSL.next-2)return;FPSL.next=(now-FPSL.next>FPSL.min?now:FPSL.next)+FPSL.min;}
   const dt=Math.min(.05,(now-last)/1000);last=now;
-  try{pollPad();if(WD.open){if(WD.ready&&WD.car){worldFrame(dt,now/1000);autoQ(dt);tcSync();}}else if(PV.ok&&!document.hidden&&$('#prev').offsetParent)previewFrame(dt);}catch(err){console.error(err);}
+  try{pollPad();if(WD.open){if(WD.ready&&WD.car&&!WD.hold){worldFrame(dt,now/1000);autoQ(dt);tcSync();}}else if(PV.ok&&!document.hidden&&$('#prev').offsetParent)previewFrame(dt);}catch(err){console.error(err);}
 }
 phLayout();try{PH.mq.addEventListener('change',phLayout);}catch(e){}
 commit(true);
@@ -3708,7 +3716,7 @@ initStore();
 const MK={
  sport:  {rake:24,head:.96,fr:[17,120,.7],seat:[.37,.83],bar:[.33,-.06,-.05],peg:[.17,.4,.29],lean:52,piv:[.33,.43],fx:.1,eng:[.53,.42,1],ex:'lato'},
  naked:  {rake:25,head:.97,fr:[17,120,.7],seat:[.4,.82],bar:[.37,.14,-.17],peg:[.18,.36,.34],lean:20,piv:[.34,.42],fx:.105,eng:[.53,.43,1],ex:'sotto'},
- enduro: {rake:25,head:1.0,fr:[21,90,.9],seat:[.35,.955],bar:[.41,.2,-.03],peg:[.17,.43,.385],lean:12,piv:[.365,.44],fx:.1,eng:[.47,.5,1.0],ex:'cross'},
+ enduro: {rake:25,head:1.0,fr:[21,90,.9],seat:[.35,.955],bar:[.41,.155,-.05],peg:[.17,.43,.385],lean:12,piv:[.365,.44],fx:.1,eng:[.47,.5,1.0],ex:'cross'},
  custom: {rake:32,head:.95,fr:[21,90,.9],seat:[.3,.68],bar:[.42,.32,-.3],peg:[.27,.37,.7],lean:-8,piv:[.3,.4],fx:.11,eng:[.5,.4,1.1],ex:'custom'},
  scooter:{rake:27,head:1.0,fr:[13,110,.7],seat:[.36,.79],bar:[.35,.09,-.12],peg:[.15,.27,.56],lean:4,piv:[.24,.32],fx:.075,eng:[.2,.33,.7],ex:'scooter'}
 };
@@ -3913,7 +3921,11 @@ function buildMoto(c,s,opt){
     else if(usd){add(mRod([x,.02,off],[x,-Lf*.52,off],.032,M.matte,false,low?8:14),steer);add(mRod([x,-Lf*.5,off],[x,-Lf+.04,off],.024,M.gold,false,low?8:12),forkLow);}
     else{add(mRod([x,.02,off],[x,-Lf*.55,off],.021,M.chrome,false,low?8:12),steer);add(mRod([x,-Lf*.56,off],[x,-Lf+.03,off],.03,kind==='custom'?M.chrome:M.black,false,low?8:12),forkLow);}
     bx(.05,.07,.06,M.alu,[x,-Lf+.01,off],0,forkLow);}
-  for(const[y,h]of[[.03,.035],[-.17,.04]])bx(fx*2+.09,h,.08,kind==='custom'?M.chrome:M.alu,[0,y,off*.5],0,steer);
+  {const ym=kind==='custom'?M.chrome:M.alu;
+    for(const[y,h]of[[.03,.035],[-.17,.04]]){const pg=mLoft([{z:-.045,y:0,w:fx+.03,hu:h/2,hd:h/2,n:4},{z:.045,y:0,w:fx+.045,hu:h/2,hd:h/2,n:4}],low?10:18);pg.rotateY(0);const pm=add(new T.Mesh(pg,ym),steer);pm.position.set(0,y,off*.5);}
+    /* tappi della forcella e dado del cannotto sulla piastra alta */
+    for(const sd of[1,-1]){const cg=new T.CylinderGeometry(.021,.023,.02,low?8:14),cm=add(new T.Mesh(cg,kind==='enduro'||kind==='sport'?M.gold:ym),steer);cm.position.set(sd*fx,.057,off);}
+    const ng=new T.CylinderGeometry(.019,.019,.018,6),nm=add(new T.Mesh(ng,ym),steer);nm.position.set(0,.056,off*.5);}
   const fw=motoWheel(rF,twF,fa[0],kind==='enduro'||kind==='custom'?'wire':kind==='scooter'?'cast5':'cast3',M,low,c.wheels.tire==='fuoristrada',{stripe:kind==='sport'||kind==='naked'?M.paint:null,ww:kind==='custom'?M.white:null});
   fw.pv.position.set(...axL);forkLow.add(fw.pv);
   const dR=kind==='custom'?.15:kind==='scooter'?.11:Math.min(.16,rF*.52);
@@ -3925,14 +3937,60 @@ function buildMoto(c,s,opt){
   /* manubrio e manopole (coordinate della moto, poi riportate nello sterzo) */
   const toSteer=p=>{const v=new T.Vector3(p[0]-Hp[0],p[1]-Hp[1],p[2]-Hp[2]);v.applyAxisAngle(new T.Vector3(1,0,0),rake);return[v.x,v.y,v.z];};
   const grip=[D.bar[0]*sx,hy+D.bar[1]*sy,Hz+D.bar[2]*sz],gL=toSteer(grip),gR=toSteer([-grip[0],grip[1],grip[2]]);
-  if(kind==='sport'){for(const g of[gL,gR]){const sd=Math.sign(g[0]);tube([[sd*fx,-.02,off],[sd*(fx+.06),g[1]+.01,g[2]+.03],[g[0]*.86,g[1],g[2]]],.011,M.black,6,steer);}}
-  else if(kind==='custom'){tube([gR,[gR[0]*.7,gR[1]+.02,gR[2]+.06],[-.05,.32,.02],[0,.36,.03],[.05,.32,.02],[gL[0]*.7,gL[1]+.02,gL[2]+.06],gL],.012,M.chrome,24,steer);
-    for(const sd of[1,-1])tube([[sd*.05,.03,.02],[sd*.05,.33,.02]],.014,M.chrome,4,steer);}
-  else if(kind!=='scooter'){tube([gR,[gR[0]*.55,gR[1]+.015,gR[2]+.01],[0,gL[1]*.4+.05,0],[gL[0]*.55,gL[1]+.015,gL[2]+.01],gL],.012,kind==='naked'?M.black:M.alu,20,steer);
-    if(kind==='enduro'){bx(.16,.034,.034,M.black,[0,gL[1]*.4+.072,0],0,steer);for(const sd of[1,-1])add(mRod([sd*.075,gL[1]*.4+.05,0],[sd*.06,gL[1]*.4+.075,0],.008,M.alu,false,6),steer);}
-    for(const sd of[1,-1])tube([[sd*.05,.03,0],[sd*.06,gL[1]*.4+.05,0]],.015,M.black,4,steer);}
-  for(const g of[gL,gR]){const sd=Math.sign(g[0]),gr=new T.CylinderGeometry(.017,.017,.12,10);gr.rotateZ(Math.PI/2);const m=add(new T.Mesh(gr,M.matte),steer);m.position.set(g[0]+sd*.045,g[1],g[2]);
-    const lv=bx(.13,.012,.012,M.alu,[g[0],g[1]+.01,g[2]+.06],[0,sd*.25,0],steer);
+  /* ---- manubrio: forma per tipo di moto, poi comandi uguali per tutte (manopole, blocchetti, leve, pompe) ---- */
+  const barM=kind==='custom'?M.chrome:kind==='naked'||kind==='sport'?M.black:M.alu,lvM=kind==='custom'?M.chrome:M.alu,yc=kind==='enduro'?Math.max(.085,gL[1]-.06):gL[1]*.4+.05;
+  const gEnd=g=>[g[0]+Math.sign(g[0])*.108,g[1],g[2]];
+  if(kind==='sport'){
+    /* semimanubri: un collare stretto su ogni stelo sotto la piastra e il tubo che scende verso la manopola */
+    for(const g of[gL,gR]){const sd=Math.sign(g[0]);const cg=new T.CylinderGeometry(.039,.039,.034,low?10:16),cm=add(new T.Mesh(cg,M.black),steer);cm.position.set(sd*fx,-.006,off);
+      bx(.02,.022,.03,M.alu,[sd*(fx+.035),-.006,off],0,steer);
+      add(new T.Mesh(mVTube([[sd*(fx+.03),-.008,off],[sd*(fx+.07),(g[1]-.008)*.6,(g[2]+off)*.55],[g[0]*.9,g[1],g[2]],gEnd(g)],[[0,.0125],[.5,.0115],[1,.011]],low?8:16,low?6:8),barM),steer);}}
+  else if(kind==='custom'){
+    /* manubrio alto e largo cromato, su due riser */
+    add(new T.Mesh(mVTube([gEnd(gR),gR,[gR[0]*.7,gR[1]+.02,gR[2]+.06],[-.05,.32,.02],[0,.36,.03],[.05,.32,.02],[gL[0]*.7,gL[1]+.02,gL[2]+.06],gL,gEnd(gL)],[[0,.0115],[.15,.0125],[.5,.0135],[.85,.0125],[1,.0115]],low?20:40,low?6:8),M.chrome),steer);
+    for(const sd of[1,-1]){add(mRod([sd*.05,.04,.02],[sd*.05,.3,.02],.016,M.chrome,false,low?8:12),steer);bx(.04,.03,.04,M.chrome,[sd*.05,.32,.02],0,steer);}}
+  else if(kind!=='scooter'){
+    /* manubrio a sezione variabile (più grosso al centro), riser e cavallotti */
+    const bp=kind==='enduro'?g=>{const sd=Math.sign(g[0]);return[[sd*.1,yc,0],[sd*.17,yc+.012,g[2]*.2],[sd*.24,g[1]-.012,g[2]*.7],[g[0]*.82,g[1]-.002,g[2]*.95]];}:g=>[[g[0]*.31,yc+.012,.004],[g[0]*.62,g[1]+.012,g[2]+.012]];
+    add(new T.Mesh(mVTube([gEnd(gR),gR,...bp(gR).reverse(),[0,yc,0],...bp(gL),gL,gEnd(gL)],[[0,.011],[.12,.011],[.3,.0145],[.7,.0145],[.88,.011],[1,.011]],low?24:48,low?6:9),barM),steer);
+    for(const sd of[1,-1]){add(mRod([sd*.05,.05,0],[sd*.05,yc-.02,0],.016,M.alu,false,low?8:12),steer);
+      bx(.042,.034,.046,M.alu,[sd*.05,yc,0],0,steer);
+      for(const dy of[-.009,.009]){const bg=new T.CylinderGeometry(.0045,.0045,.006,6);bg.rotateX(Math.PI/2);const bm=add(new T.Mesh(bg,M.black),steer);bm.position.set(sd*.05+(dy>0?.012:-.012),yc+dy,.025);}}
+    if(kind==='enduro'){
+      /* paracolpi sul manubrio: cuscinetto morbido nero con la riga rossa */
+      const pg=new T.CapsuleGeometry(.024,.15,low?3:5,low?8:14);pg.rotateZ(Math.PI/2);const pm=add(new T.Mesh(pg,M.black),steer);pm.position.set(0,yc+.012,-.004);
+      const rg=new T.CapsuleGeometry(.0245,.13,low?2:4,low?8:14);rg.rotateZ(Math.PI/2);rg.scale(1,.25,1.02);const rm=add(new T.Mesh(rg,M.gfx),steer);rm.position.set(0,yc+.032,-.004);}
+    else{
+      /* piccolo cruscotto digitale al centro del manubrio */
+      const dk=bx(.11,.064,.032,M.black,[0,yc+.055,-.022],[-.5,0,0],steer);
+      const sg=new T.PlaneGeometry(.088,.046),sm=add(new T.Mesh(sg,new T.MeshBasicMaterial({color:0x1f4458})),steer);sm.position.set(0,yc+.062,-.04);sm.rotation.x=-.5+Math.PI;}
+  }
+  for(const g of[gL,gR]){const sd=Math.sign(g[0]),right=sd<0;
+    /* manopola di gomma con la flangia verso l'interno e le righe per la presa */
+    const prof=[[0,.0235],[.025,.0235],[.05,.019]];for(let k=1;k<=9;k++)prof.push([.05+k*.095,k%2?.0182:.0172]);prof.push([.96,.0186],[1,.0175]);
+    const gg=new T.LatheGeometry(prof.map(([t,r])=>new T.Vector2(r,t*.12)),low?8:14);gg.rotateZ(sd>0?-Math.PI/2:Math.PI/2);
+    const gm=add(new T.Mesh(gg,M.matte),steer);gm.position.set(g[0]-sd*.015,g[1],g[2]);
+    /* peso di fine manubrio */
+    const eg=new T.CylinderGeometry(.0145,.0145,.022,low?8:14);eg.rotateZ(Math.PI/2);const em=add(new T.Mesh(eg,kind==='custom'?M.chrome:M.alu),steer);em.position.set(g[0]+sd*.116,g[1],g[2]);
+    /* blocchetto dei comandi (a destra con l'interruttore rosso di spegnimento) */
+    const hg=mLoft([{z:-.021,y:0,w:.029,hu:.027,hd:.024,n:3},{z:.021,y:0,w:.029,hu:.027,hd:.024,n:3}],low?8:14);hg.rotateY(Math.PI/2);
+    const hm=add(new T.Mesh(hg,M.black),steer);hm.position.set(g[0]-sd*.042,g[1]+.002,g[2]+.004);
+    if(right){bx(.014,.012,.016,M.gfx,[g[0]-sd*.042,g[1]+.028,g[2]+.012],[.3,0,0],steer);bx(.012,.01,.012,M.alu,[g[0]-sd*.042,g[1]-.004,g[2]+.03],0,steer);}
+    else for(const dy of[.012,-.006])bx(.016,.008,.01,M.alu,[g[0]-sd*.042,g[1]+dy,g[2]+.03],0,steer);
+    /* paramani da enduro: guscio nero davanti alla mano, dalla leva al fine manubrio */
+    if(kind==='enduro'){const sec=[[-.075,.014,.04,.022,.055],[0,.022,.066,.036,.088],[.075,.014,.058,.036,.08],[.115,.004,.032,.024,.045],[.126,0,.017,.017,.006]].map(([dx,dy,hu,hd,fw])=>({z:g[0]+sd*dx,y:g[1]+dy,w:.0045,hu,hd,n:2.2,x:-fw}));
+      const hgd=mLoft(sec,low?6:10);hgd.rotateY(Math.PI/2);const hgm=add(new T.Mesh(hgd,M.black),steer);hgm.position.set(0,0,g[2]);
+      const st2=mLoft(sec.slice(0,3).map(q=>({...q,w:.0048,hu:q.hu*.25,hd:-q.hu*.05,y:q.y+q.hu*.55})),low?4:8);st2.rotateY(Math.PI/2);const stm=add(new T.Mesh(st2,M.gfx),steer);stm.position.set(0,0,g[2]);}
+    /* attacco della leva con la pompa del freno (destra) o il registro del cavo della frizione (sinistra) */
+    const px=g[0]-sd*.088,cg=new T.CylinderGeometry(.02,.02,.026,low?8:12);cg.rotateZ(Math.PI/2);const cm=add(new T.Mesh(cg,kind==='custom'?M.chrome:M.black),steer);cm.position.set(px,g[1],g[2]);
+    if(right||kind==='scooter'){const mg=new T.CylinderGeometry(.012,.012,.055,low?8:12);mg.rotateZ(Math.PI/2);const mm=add(new T.Mesh(mg,lvM),steer);mm.position.set(px+sd*.01,g[1]+.005,g[2]+.026);
+      if(kind!=='scooter'){const rg=new T.CylinderGeometry(.016,.017,.03,low?8:12),rm=add(new T.Mesh(rg,M.black),steer);rm.position.set(px-sd*.006,g[1]+.032,g[2]+.016);
+        const tg=new T.CylinderGeometry(.017,.017,.006,low?8:12),tm=add(new T.Mesh(tg,lvM),steer);tm.position.set(px-sd*.006,g[1]+.049,g[2]+.016);}}
+    else{const ag=new T.CylinderGeometry(.007,.007,.03,6);ag.rotateX(Math.PI/2);const am=add(new T.Mesh(ag,lvM),steer);am.position.set(px,g[1]+.008,g[2]+.03);}
+    /* leva: parte dall'attacco, passa davanti alla manopola e finisce con la pallina */
+    const l0=[px+sd*.012,g[1]+.006,g[2]+.034],l1=[g[0]+sd*.01,g[1]+.002,g[2]+.056],l2=[g[0]+sd*.09,g[1]-.006,g[2]+.046];
+    add(new T.Mesh(mVTube([l0,[(l0[0]+l1[0])/2,g[1]+.006,g[2]+.05],l1,l2],[[0,.0075],[.5,.0062],[1,.0055]],low?8:14,low?5:7),lvM),steer);
+    const bg=new T.SphereGeometry(.0078,low?6:10,low?4:8),bm=add(new T.Mesh(bg,lvM),steer);bm.position.set(...l2);
   }
   /* specchietti sul manubrio (non sulla sportiva, che li ha sulla carena, e non sull'enduro da fuoristrada) */
   if(kind!=='sport'&&kind!=='enduro'){for(const g of[gL,gR]){const sd=Math.sign(g[0]),b=[g[0]-sd*.08,g[1]+.01,g[2]+.02],t2=[g[0]+sd*.03,g[1]+.24,g[2]-.02];tube([b,[b[0]+sd*.02,b[1]+.12,b[2]],t2],.006,kind==='custom'?M.chrome:M.black,6,steer);
@@ -4135,7 +4193,13 @@ function buildMoto(c,s,opt){
     leanNow:()=>st.lean,
     /* occhi del pilota nelle coordinate dell'auto (piega compresa) */
     eyeNow(){ev.set(0,-.03,-.16);let o=rider.head;while(o&&o!==grp){o.updateMatrix();ev.applyMatrix4(o.matrix);o=o.parent;}return[ev.x,ev.y,ev.z];},
+    rag:rider.rag,crash:null,
+    crashReset(){lean.position.y=0;grp.rotation.y=0;pit.rotation.x=0;st.lean=0;st.steer=0;},
     sync(dt){
+      /* caduta: la moto si corica sul fianco e scivola; la posa la decide il modulo delle cadute */
+      if(res.crash){const C=res.crash;lean.rotation.z=-C.phi;lean.position.y=C.yOff;grp.rotation.y=C.spin;pit.rotation.x=0;
+        st.steer+=(C.steer-st.steer)*(1-Math.exp(-dt*6));steer.rotation.y=st.steer;forkLow.position.y=0;
+        fw.sp.rotation.x+=C.wF*dt;rw.sp.rotation.x+=C.wR*dt;return;}
       const q=V.q,ex=_a.set(1,0,0).applyQuaternion(q),ey=_b.set(0,1,0).applyQuaternion(q),ez=_r.set(0,0,1).applyQuaternion(q);
       const sp2=Math.hypot(V.v.x,V.v.z),vf=V.v.x*ez.x+V.v.y*ez.y+V.v.z*ez.z,yaw=V.w.x*ey.x+V.w.y*ey.y+V.w.z*ey.z,roll=Math.atan2(ex.y,ey.y);
       st.t+=dt;
@@ -4284,7 +4348,34 @@ function motoRider(K,D,M,P){
   const toG=(x,y,z)=>{tv.set(x,y,z).applyMatrix4(iv);return[tv.x,tv.y,tv.z];};
   const gripB=sd=>{const sg=P.steerG,v=new T.Vector3(sd*(P.grip[0]+.045),P.grip[1],P.grip[2]).sub(sg.position).applyAxisAngle(new T.Vector3(1,0,0),-sg.rotation.x);v.applyAxisAngle(new T.Vector3(0,1,0),P.steer.rotation.y).applyAxisAngle(new T.Vector3(1,0,0),sg.rotation.x).add(sg.position);return v;};
   const floor=kind==='scooter';
-  return{g,head,headY:hc[1],headZ:hc[2],
+  /* ---- caduta: il pilota diventa un manichino a punti (bacino, spalle, testa, gomiti, mani, ginocchia, piedi) ---- */
+  const rag={par:null,pos:new T.Vector3(),q:new T.Quaternion(),Fl:new T.Matrix4(),ol:new T.Vector3(),
+    frame(a,b,c,d,M,o){/* a,b anche sx/dx, c,d spalle sx/dx: origine al centro del bacino, y verso le spalle */
+      o.copy(a).add(b).multiplyScalar(.5);const u=new T.Vector3().copy(c).add(d).multiplyScalar(.5).sub(o).normalize(),sx=new T.Vector3().subVectors(c,d).add(new T.Vector3().subVectors(a,b));
+      sx.addScaledVector(u,-sx.dot(u)).normalize();const f=new T.Vector3().crossVectors(sx,u);M.makeBasis(sx,u,f);return M;},
+    start(scene){
+      g.updateMatrixWorld(true);const W=g.matrixWorld,v3=a=>new T.Vector3(a[0],a[1],a[2]),wp=a=>v3(a).applyMatrix4(W),gw=o=>o.getWorldPosition(new T.Vector3());
+      const [La,Ra]=A,[Lh,Rh]=Lg;
+      const X=[wp(Lh.H),wp(Rh.H),wp(La.S),wp(Ra.S),gw(head),gw(La.e),gw(La.h),gw(Ra.e),gw(Ra.h),gw(Lh.k),gw(Lh.b),gw(Rh.k),gw(Rh.b)];
+      this.frame(v3(Lh.H),v3(Rh.H),v3(La.S),v3(Ra.S),this.Fl,this.ol);this.hl=head.position.clone();
+      this.par=g.parent;this.pos.copy(g.position);this.q.copy(g.quaternion);scene.attach(g);
+      return X;},
+    apply(X){
+      const R=new T.Matrix4(),o=new T.Vector3();this.frame(X[0],X[1],X[2],X[3],R,o);
+      R.multiply(new T.Matrix4().copy(this.Fl).transpose());g.quaternion.setFromRotationMatrix(R);
+      g.position.copy(o).sub(this.ol.clone().applyMatrix4(R));g.updateMatrixWorld(true);
+      const inv=new T.Matrix4().copy(g.matrixWorld).invert(),L=v=>{const q=v.clone().applyMatrix4(inv);return[q.x,q.y,q.z];};
+      const dir=(a,b)=>new T.Vector3(b[0]-a[0],b[1]-a[1],b[2]-a[2]).normalize();
+      A.forEach((a,i)=>{const E=L(X[5+i*2]),Wp=L(X[6+i*2]),d=dir(E,Wp),wr=[Wp[0]-d.x*.065,Wp[1]-d.y*.065,Wp[2]-d.z*.065];
+        mRodSet(a.u,a.S,E);mRodSet(a.f,E,wr);a.e.position.set(...E);a.h.position.set(...Wp);a.h.quaternion.setFromUnitVectors(new T.Vector3(1,0,0),d);});
+      Lg.forEach((l,i)=>{const K=L(X[9+i*2]),F=L(X[10+i*2]),d=dir(F,K);
+        mRodSet(l.u,l.H,K);mRodSet(l.f,K,F);l.k.position.set(...K);
+        mRodSet(l.bs,F,[F[0]+(K[0]-F[0])*bootH,F[1]+(K[1]-F[1])*bootH,F[2]+(K[2]-F[2])*bootH]);
+        if(l.kg)mRodSet(l.kg,[K[0]+(K[0]-F[0])*.05,K[1]+(K[1]-F[1])*.05,K[2]+(K[2]-F[2])*.05],[K[0]+(F[0]-K[0])*.42,K[1]+(F[1]-K[1])*.42,K[2]+(F[2]-K[2])*.42]);
+        l.b.position.set(...F);l.b.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d);});
+      head.rotation.set(0,0,0);},
+    stop(){if(!this.par)return;this.par.add(g);g.position.copy(this.pos);g.quaternion.copy(this.q);g.scale.set(1,1,1);this.par=null;}};
+  return{g,head,headY:hc[1],headZ:hc[2],rag,
     pose(st){
       /* fuori dalla sella verso l'interno della curva, testa più dritta della moto */
       const lk=clamp(st.lean/.8,-1,1),ho=(kind==='sport'?.11:kind==='naked'?.06:.02)*lk;g.position.x=ho;g.rotation.z=-st.lean*(kind==='sport'?.1:.04);g.updateMatrix();iv.copy(g.matrix).invert();
@@ -4309,6 +4400,135 @@ function motoRider(K,D,M,P){
         l.b.position.set(...r.end);l.b.rotation.set(pitch,l.sd*.08,-g.rotation.z);}
     }};
 }
+
+/* ---------- cadute in moto ----------
+   Quando la moto urta forte un ostacolo, atterra male, si ribalta, scivola di traverso o chiude
+   l'anteriore in piega, la guida si ferma: la moto si corica sul fianco e striscia fino a fermarsi,
+   il pilota si stacca e cade come un manichino (punti legati da distanze fisse, gravità, attrito
+   col terreno). Quando tutto è fermo il pilota torna in sella da solo, oppure subito col tasto
+   per raddrizzare. */
+const CR={vPre:new THREE.Vector3(),slipT:0,lockT:0,ex:new THREE.Vector3(),ey:new THREE.Vector3(),ez:new THREE.Vector3(),m:new THREE.Matrix4()};
+function crashAxes(){CR.m.makeRotationFromQuaternion(V.q);CR.m.extractBasis(CR.ex,CR.ey,CR.ez);}
+/* controllo dopo ogni passo di guida */
+function crashCheck(dt,inp){
+  const c=WD.car;if(!c||!c.moto||!c.rag||WD.crash||SET.cadute==='no')return;
+  crashAxes();const ex=CR.ex,ey=CR.ey,ez=CR.ez,real=SET.cadute!=='urti';
+  const sp=Math.hypot(V.v.x,V.v.z),vf=V.v.dot(ez),vl=V.v.dot(ex);
+  let why=null;
+  /* urto contro albero, palo, muro: dipende da quanto si arriva dritti */
+  if((V.impOb||0)>(real?6.5:9.5))why='urto';
+  /* scocca contro il terreno: atterraggio storto o troppo violento */
+  else if(V.impact>(real?6:9)){nAt(V.p.x,V.p.z,_n);const pr=Math.abs(Math.asin(clamp(ez.dot(_n),-1,1))),rr=Math.abs(Math.asin(clamp(ex.dot(_n),-1,1)));
+    if(pr>.5||rr>.55||V.impact>(real?13:17))why='atterraggio';}
+  /* moto ribaltata davvero */
+  if(!why&&ey.y<.55&&sp>.8)why='ribaltata';
+  if(!why&&real&&sp>6){
+    /* la moto va di traverso: la gomma ha mollato (troppa piega, gas sullo sterrato, freno dietro in curva) */
+    const beta=Math.atan2(Math.abs(vl),Math.max(.5,Math.abs(vf)));
+    CR.slipT=beta>.5?CR.slipT+dt:Math.max(0,CR.slipT-dt*2);
+    /* anteriore bloccata con la moto in piega: si chiude lo sterzo */
+    const w0=V.wh[0],lk=w0.contact&&Math.abs(w0.om*VP.rw)<Math.abs(vf)*.3&&inp.brk>.4&&Math.abs(c.leanNow())>.3;
+    CR.lockT=lk?CR.lockT+dt:0;
+    if(CR.slipT>.3)why='scivolata';else if(CR.lockT>.12)why='anteriore';
+  }else{CR.slipT=0;CR.lockT=0;}
+  if(why)crashStart(why);
+}
+function crashStart(why){
+  const c=WD.car,T=THREE;crashAxes();const ex=CR.ex.clone(),ez=CR.ez.clone();
+  const lean=c.leanNow?c.leanNow():0,vl=V.v.dot(ex);
+  /* la moto cade dalla parte verso cui pende, se è dritta dalla parte verso cui scivola */
+  let side=Math.abs(lean)>.06?Math.sign(lean):(Math.abs(vl)>.3?Math.sign(vl):(Math.random()<.5?-1:1));
+  const yaw=Math.atan2(ez.x,ez.z),sp=Math.hypot(V.v.x,V.v.z);
+  const C={car:c,why,t:0,still:0,span:0,hinted:false,yaw,spin:0,spinV:(V.w.y||0)*.6+(Math.random()-.5)*(why==='urto'?3:1.2),
+    phi:lean,phiV:side*(why==='scivolata'||why==='anteriore'?2.6:why==='urto'?1.6:.9),side,
+    v:new T.Vector3(V.v.x,0,V.v.z),vy:Math.min(0,V.v.y),y0:V.p.y,steer:side*.55,
+    wF:(V.wh[0].om||0)*VP.rw/.33,wR:(V.wh[2].om||0)};
+  c.crash={phi:lean,yOff:0,spin:0,steer:0,wF:C.wF,wR:C.wR};
+  /* il pilota: velocità di partenza dalla moto, più la spinta dell'incidente */
+  const X=c.rag.start(WD.sc),vr=(why==='urto'?CR.vPre:V.v).clone(),up=new T.Vector3(0,1,0),out=ex.clone().multiplyScalar(side);
+  const kick=(i)=>{const k=new T.Vector3();
+    if(why==='urto'){k.addScaledVector(up,2+Math.min(3,sp*.12));if(i===2||i===3||i===4)k.addScaledVector(ez,1.6);if(i>=9)k.addScaledVector(ez,-.6);}
+    else if(why==='scivolata'||why==='anteriore'){k.addScaledVector(out,.9).addScaledVector(up,.5);}
+    else if(why==='atterraggio'){k.addScaledVector(up,1.1).addScaledVector(ez,.6);}
+    else k.addScaledVector(out,.8).addScaledVector(up,.7);
+    /* braccia e gambe sbattono un po' a caso */
+    if(i>=5)k.add(new T.Vector3((Math.random()-.5)*2.2,Math.random()*1.2,(Math.random()-.5)*2.2));
+    return k;};
+  const rad=[.1,.1,.09,.09,.15,.055,.05,.055,.05,.065,.06,.065,.06];
+  const h=1/240,P=X.map((x,i)=>{const v=vr.clone().add(kick(i));return{x:x.clone(),p:x.clone().addScaledVector(v,-h),r:rad[i]};});
+  /* vincoli: busto rigido (bacino, spalle, testa), braccia e gambe a lunghezza fissa, gomiti e ginocchia che non si richiudono del tutto */
+  const K=[];const dist=(i,j)=>X[i].distanceTo(X[j]);
+  for(let i=0;i<5;i++)for(let j=i+1;j<5;j++)K.push([i,j,dist(i,j),0]);
+  for(const[i,j]of[[2,5],[5,6],[3,7],[7,8],[0,9],[9,10],[1,11],[11,12]])K.push([i,j,dist(i,j),0]);
+  for(const[i,j,m]of[[2,6,.2],[3,8,.2],[0,10,.34],[1,12,.34],[4,10,.5],[4,12,.5]])K.push([i,j,m,1]);
+  C.rag={P,K,h};
+  WD.crash=C;CR.slipT=0;CR.lockT=0;
+  V.wh.forEach(w=>{w.contact=false;w.slip=0;w.kap=0;w.alp=0;});
+  try{AE.impact(Math.min(14,4+sp*.4));}catch(e){}
+  if(typeof rumble==='function')rumble(1,1,450);
+  flash({urto:'Caduta: urto!',atterraggio:'Caduta: atterraggio sbagliato',ribaltata:'Caduta: moto ribaltata',scivolata:'Caduta: la gomma ha perso aderenza',anteriore:'Caduta: anteriore bloccata in piega'}[why]||'Caduta!');
+}
+/* manichino: integrazione di Verlet con gravità, attrito col terreno, vincoli e ostacoli */
+function ragStep(R,dt){
+  const n=Math.max(1,Math.ceil(dt/R.h)),h=dt/n,g=9.81,mu=.58,P=R.P,obs=[];
+  const pv=P[0].x;if(typeof OB!=='undefined'&&OB.cells){const kx=Math.floor(pv.x/16),kz=Math.floor(pv.z/16);for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){const a=OB.cells.get((kx+dx)*4099+kz+dz);if(a)for(const o of a)obs.push(o);}}
+  for(let s=0;s<n;s++){
+    for(const q of P){const vx=(q.x.x-q.p.x)*.999,vy=(q.x.y-q.p.y)*.999,vz=(q.x.z-q.p.z)*.999;q.p.copy(q.x);q.x.x+=vx;q.x.y+=vy-g*h*h;q.x.z+=vz;}
+    for(let it=0;it<6;it++){
+      for(const[i,j,L,mn]of R.K){const a=P[i].x,b=P[j].x,dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,d=Math.hypot(dx,dy,dz)||1e-6;if(mn&&d>=L)continue;const k=(d-L)/d*.5;
+        a.x+=dx*k;a.y+=dy*k;a.z+=dz*k;b.x-=dx*k;b.y-=dy*k;b.z-=dz*k;}
+      for(const q of P){
+        for(const o of obs){const ox=q.x.x-o.x,oz=q.x.z-o.z,d=Math.hypot(ox,oz),pen=o.r+q.r-d;if(pen>0&&d>1e-4){q.x.x+=ox/d*pen;q.x.z+=oz/d*pen;}}
+        const void_=SKY.on&&skyQ(q.x.x,q.x.z)<0;if(void_)continue;
+        const gy=hAt(q.x.x,q.x.z)+q.r;if(q.x.y<gy){q.x.y=gy;}}
+    }
+    /* attrito: dove tocca terra la velocità lungo il terreno cala come su asfalto o erba */
+    for(const q of P){if(SKY.on&&skyQ(q.x.x,q.x.z)<0)continue;const gy=hAt(q.x.x,q.x.z)+q.r;if(q.x.y>gy+.004)continue;
+      const vx=q.x.x-q.p.x,vz=q.x.z-q.p.z,vt=Math.hypot(vx,vz),dec=mu*g*h*h;const k=vt>dec?(vt-dec)/vt:0;q.p.x=q.x.x-vx*k;q.p.z=q.x.z-vz*k;
+      const vy=q.x.y-q.p.y;if(vy<0)q.p.y=q.x.y+vy*.1;}
+  }
+  let mv=0;for(const q of P)mv=Math.max(mv,q.x.distanceTo(q.p)/h);return mv;
+}
+function crashStep(dt,inp){
+  const C=WD.crash,c=C.car;if(!c||c!==WD.car){crashAbort();return;}
+  C.t+=dt;
+  /* la moto si corica: cade come un pendolo rovesciato fino ad appoggiarsi su pedana e manubrio */
+  const lim=1.22;
+  if(Math.abs(C.phi)<lim){C.phiV+=Math.sin(C.phi||C.side*.02)*(9.81/.55)*dt;C.phi+=C.phiV*dt;if(Math.abs(C.phi)>=lim){C.phi=Math.sign(C.phi)*lim;C.phiV*=-.12;}}
+  else{C.phiV+=(Math.sign(C.phi)*lim-C.phi)*40*dt;C.phiV*=Math.exp(-dt*8);C.phi+=C.phiV*dt;}
+  const down=Math.min(1,Math.abs(C.phi)/lim),sp=Math.hypot(C.v.x,C.v.z);
+  const sf=SURF[surfAt(V.p.x,V.p.z)]||SURF[1],mu=down>.8?(sf.a?.5:.7):.1+.3*down;
+  if(sp>0){const k=Math.max(0,sp-mu*9.81*dt)/sp;C.v.x*=k;C.v.z*=k;}
+  V.p.x+=C.v.x*dt;V.p.z+=C.v.z*dt;
+  const voidB=SKY.on&&skyQ(V.p.x,V.p.z)<0,gh=hAt(V.p.x,V.p.z)+VP.h;
+  if(voidB||V.p.y>gh+.03){C.vy-=9.81*dt;V.p.y+=C.vy*dt;if(!voidB&&V.p.y<gh){V.p.y=gh;C.vy=0;}}else{V.p.y=gh;C.vy=0;}
+  C.spin+=C.spinV*dt;C.spinV*=Math.exp(-dt*(down>.8?1.6:3));C.wF*=Math.exp(-dt*1.2);C.wR*=Math.exp(-dt*1.2);
+  V.q.setFromAxisAngle(UP,C.yaw);V.v.set(C.v.x,C.vy,C.v.z);V.w.set(0,0,0);
+  const idle=((WD.st&&WD.st.idle)||900)*Math.PI/30;V.we+=(idle-V.we)*(1-Math.exp(-dt*3));
+  V.wh.forEach(w=>{w.contact=false;w.slip=0;w.kap=0;w.alp=0;w.om*=Math.exp(-dt*1.2);});
+  obCollide();C.v.x=V.v.x;C.v.z=V.v.z;
+  const k=c.crash;k.phi=C.phi;k.yOff=Math.max(0,.2*Math.sin(Math.abs(C.phi))-.3*Math.cos(C.phi));k.spin=C.spin;k.steer=C.steer;k.wF=C.wF;k.wR=C.wR;
+  /* il pilota */
+  const mv=ragStep(C.rag,dt);c.rag.apply(C.rag.P.map(q=>q.x));
+  /* caduto nel vuoto (strada sospesa): si lascia fare al punto di controllo */
+  if(V.p.y<C.y0-8||C.rag.P[0].x.y<C.y0-30){crashEnd(false);return;}
+  const quiet=sp<.3&&mv<.35&&C.t>1;C.still=quiet?C.still+dt:0;
+  if(C.still>.35&&!C.hinted){C.hinted=true;const pad=WD.lastDev==='pad'&&GP.connected,g=glyphs();flash(pad?`Caduto. ${g.VIEW} per rimetterti in sella`:'Caduto. T per rimetterti in sella');}
+  if(C.still>1.6||C.t>8)crashEnd(true);
+}
+/* punto da inquadrare: tra la moto e il pilota (con la distanza tra i due) */
+function crashFocus(){const C=WD.crash,b=C.rag.P[0].x;C.focus=C.focus||new THREE.Vector3();C.span=Math.min(14,Math.hypot(b.x-V.p.x,b.z-V.p.z));
+  C.focus.set((V.p.x+b.x)/2,Math.max(V.p.y,b.y+VP.h-.1),(V.p.z+b.z)/2);return C.focus;}
+/* fine della caduta: pilota di nuovo in sella, moto in piedi dove si è fermata */
+function crashEnd(up){
+  const C=WD.crash;if(!C)return;const c=C.car;
+  try{c.rag.stop();}catch(e){}
+  c.crash=null;if(c.crashReset)c.crashReset();WD.crash=null;CR.slipT=0;CR.lockT=0;
+  if(up){V.q.setFromAxisAngle(UP,C.yaw+C.spin);resetUpright();flash('Di nuovo in sella');}
+}
+/* auto cambiata o mondo chiuso durante una caduta */
+function crashAbort(){const C=WD.crash;if(!C)return;try{C.car.rag.stop();}catch(e){}C.car.crash=null;if(C.car.crashReset)C.car.crashReset();WD.crash=null;}
+if(window.__T)window.__T.CR=CR;
 
 /* three.js r149 GLTFLoader (licenza MIT, vedi parts/vendor_src/THREE-LICENSE.txt), convertito da build.py per usare il THREE globale */
 const GLTF149=(()=>{'use strict';
@@ -12256,7 +12476,7 @@ function ccCatGrid(){
   const APK=!!window.AndroidApp;
   const DECK=location.hostname==='127.0.0.1'&&location.port==='47831';
   /* Steam Deck: barra con il titolo e la versione, così si vede subito che l'aggiornamento automatico è arrivato */
-  if(DECK){const d=document.createElement('div');d.id='deckBar';d.textContent='OFFICINA MOTORI  ·  Steam Deck  ·  versione 1.16';
+  if(DECK){const d=document.createElement('div');d.id='deckBar';d.textContent='OFFICINA MOTORI  ·  Steam Deck  ·  versione 1.17';
     if(document.body)document.body.prepend(d);else addEventListener('DOMContentLoaded',()=>document.body.prepend(d));}
   if(!APK&&'serviceWorker' in navigator){
     addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').then(reg=>{
