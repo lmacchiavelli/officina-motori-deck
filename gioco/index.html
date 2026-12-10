@@ -1473,7 +1473,7 @@ function buildCar(c,s,opt={}){
     const seat=(x,z,w)=>{box(w,.12,.48,intM,x,sy,z);const bk=box(w,.62,.12,intM,x,sy+.34,z-.27);bk.rotation.x=-.18;box(w*.62,.18,.1,intM,x,sy+.72,z-.33);};
     for(const x of seatX)seat(x,sz,W*.24);
     if(ni>=3&&sz-.95>hol.xb+.3)seat(0,sz-.95,Math.min(2*wc-.1,W*.7));
-    sw=new T.Group();sw.position.set(drvX,bt+.0,sz+.48);sw.rotation.x=-.45;body.add(sw);
+    sw=new T.Group();sw.position.set(drvX,bt+.0,sz+.48);sw.rotation.x=.45;body.add(sw);
     sw.add(new T.Mesh(new T.TorusGeometry(.17,.022,6,18),trim));const hb=new T.Mesh(new T.CylinderGeometry(.05,.05,.04,10),trim);hb.rotation.x=Math.PI/2;sw.add(hb);
     const headY=Math.min(sy+.86,hol.yTop-.17);
     box(.4,Math.max(.2,headY-.14-(sy+.06)),.24,new T.MeshStandardMaterial({color:0x2b3d5c,roughness:.8}),drvX,(headY-.14+sy+.06)/2,sz-.15);
@@ -1485,7 +1485,7 @@ function buildCar(c,s,opt={}){
     const sy=clr+.3;
     for(const sx of[1,-1]){box(W*.24,.12,.48,intM,sx*W*.21,sy,zws-.95);const bk=box(W*.24,.58,.12,intM,sx*W*.21,sy+.32,zws-1.22);bk.rotation.x=-.18;}
     if(['berlina','suv','hatchback','fuoristrada'].includes(st)){const bk=box(W*.72,.5,.12,intM,0,sy+.27,zws-2.05);bk.rotation.x=-.15;}
-    sw=new T.Group();sw.position.set(W*.21,beltY+.02,zws-.5);sw.rotation.x=-.45;body.add(sw);
+    sw=new T.Group();sw.position.set(W*.21,beltY+.02,zws-.5);sw.rotation.x=.45;body.add(sw);
     sw.add(new T.Mesh(new T.TorusGeometry(.17,.022,6,18),trim));const hb=new T.Mesh(new T.CylinderGeometry(.05,.05,.04,10),trim);hb.rotation.x=Math.PI/2;sw.add(hb);
     const headY=Math.min(clr+.98,roofY-.17);
     box(.4,Math.max(.2,headY-.14-(sy+.06)),.24,new T.MeshStandardMaterial({color:0x2b3d5c,roughness:.8}),W*.21,(headY-.14+sy+.06)/2,zws-1.1);
@@ -12593,7 +12593,7 @@ function ccCatGrid(){
   const APK=!!window.AndroidApp;
   const DECK=location.hostname==='127.0.0.1'&&location.port==='47831';
   /* Steam Deck: barra con il titolo e la versione, così si vede subito che l'aggiornamento automatico è arrivato */
-  if(DECK){const d=document.createElement('div');d.id='deckBar';d.textContent='OFFICINA MOTORI  ·  Steam Deck  ·  versione 1.18';
+  if(DECK){const d=document.createElement('div');d.id='deckBar';d.textContent='OFFICINA MOTORI  ·  Steam Deck  ·  versione 1.18.1';
     if(document.body)document.body.prepend(d);else addEventListener('DOMContentLoaded',()=>document.body.prepend(d));}
   if(!APK&&'serviceWorker' in navigator){
     addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').then(reg=>{

@@ -24,6 +24,11 @@ class Gestore(http.server.SimpleHTTPRequestHandler):
         except Exception:
             self.send_error(400)
 
+    def end_headers(self):
+        # niente cache nel browser: dopo un aggiornamento il gioco nuovo si vede subito
+        self.send_header('Cache-Control', 'no-cache, no-store, must-revalidate')
+        super().end_headers()
+
     def log_message(self, *a):
         pass
 

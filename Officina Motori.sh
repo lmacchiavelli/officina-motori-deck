@@ -31,7 +31,8 @@ if ! porta_aperta; then
   fi
 fi
 trap '[ -n "$SRV" ] && kill "$SRV" 2>/dev/null' EXIT
-URL="http://127.0.0.1:$PORTA/index.html"
+VER="$(head -c 40 "$DIR/versione.txt" 2>/dev/null | tr -c 'A-Za-z0-9.-' '_')"
+URL="http://127.0.0.1:$PORTA/index.html?v=$VER"
 
 ha(){ flatpak info "$1" >/dev/null 2>&1; }
 if ha com.google.Chrome; then APP=com.google.Chrome
@@ -46,6 +47,10 @@ flatpak --user override --filesystem=/run/udev:ro "$APP" >>"$LOG" 2>&1
 # profilo separato: salvataggi e garage del gioco restano qui, distinti dal browser normale
 PROF="$HOME/.var/app/$APP/officina-motori"
 mkdir -p "$PROF"
+# la cache del browser si svuota a ogni avvio (il garage e i salvataggi non si toccano):
+# cosi dopo un aggiornamento si vede subito la versione nuova e non quella vecchia rimasta in memoria
+rm -rf "$PROF/Default/Cache" "$PROF/Default/Code Cache" "$PROF/Default/Service Worker" 2>/dev/null
+echo "cache del browser svuotata, versione $VER" >>"$LOG"
 
 # limite FPS scelto nel gioco (Impostazioni, Grafica): con "Sbloccati" il browser non aspetta piu lo schermo
 SBLOCCA=0
