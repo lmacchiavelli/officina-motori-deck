@@ -3015,7 +3015,7 @@ function spawn(k){
   V.p=new T.Vector3(x,Math.max(hAt(x,z),(hF+hB+hX1+hX0)/4)+VP.h*ey.y+.05,z);V.v=new T.Vector3();V.w=new T.Vector3();
   V.wh=VP.wh.map(p=>({om:0,L:VP.Ls,Lp:VP.Ls,contact:true,Fz:p.mc*9.81,kap:0,alp:0,slip:0,surf:1,gx:x,gy:0,gz:z,mx:0,my:0,mz:0,vl:0,Td:0}));
   Object.assign(V,{we:(WD.st.idle||0)*Math.PI/30,gear:1,rev:false,walk:false,walkPush:false,ml:0,mlv:0,mI:0,revT:0,locked:false,shiftT:0,shiftCool:0,boost:0,delta:0,tcsF:1,abs:false,tcs:false,stm:false,limiter:false,impact:0,air:0,clutch:0,flipT:0,water:false});
-  RW.length=0;Object.assign(LAP,{q:null,run:false,cnt:0});LT.armed=false;HC.run=false;HC.prev=-1;
+  RW.length=0;Object.assign(LAP,{q:null,run:false,cnt:0,dir:0});LT.armed=false;HC.run=false;HC.prev=-1;
   WD.camSnap=true;for(let i=0;i<4;i++)FX.last[i]=null;
 }
 function vStep(dt,inp){
@@ -3680,7 +3680,15 @@ function timers(dt,now){
   if(WD.map==='sky')skyFrame(dt);
   const TB=TER.TPB;if(WD.map==='main'&&TB&&V.p.x>TB[0]&&V.p.x<TB[1]&&V.p.z>TB[2]&&V.p.z<TB[3]){
     let bi=0,bd=1e9;const TP=TER.TP;for(let i=0;i<TP.length;i++){const dx=TP[i].x-V.p.x,dz=TP[i].z-V.p.z,d=dx*dx+dz*dz;if(d<bd){bd=d;bi=i;}}
-    if(bd<28*28){const q=Math.floor(bi*4/TP.length);if(LAP.q===null)LAP.q=q;else if(q!==LAP.q){if(q===(LAP.q+1)%4){if(q===0){if(LAP.run&&LAP.cnt===3){const lt=now-LAP.t0;LAP.last=lt;const rec=!LAP.best||lt<LAP.best;if(rec)LAP.best=lt;flash((rec?'Record! ':'Giro: ')+fmtT(lt));}LAP.run=true;LAP.t0=now;LAP.cnt=0;}else if(LAP.run)LAP.cnt++;}else LAP.cnt=-9;LAP.q=q;}}
+    /* giro: il tracciato è diviso in quattro quarti; si conta quando si ripassa il via dopo averli fatti tutti, in un senso o nell'altro */
+    if(bd<28*28){const q=Math.floor(bi*4/TP.length);if(LAP.q===null)LAP.q=q;else if(q!==LAP.q){
+      const fw=q===(LAP.q+1)%4,bw=q===(LAP.q+3)%4;
+      if(!fw&&!bw)LAP.cnt=-9;
+      else{const d=fw?1:-1;if(LAP.dir!==d){LAP.dir=d;LAP.run=false;LAP.cnt=0;}
+        if(fw?q===0:LAP.q===0){if(LAP.run&&LAP.cnt===3){const lt=now-LAP.t0;LAP.last=lt;const rec=!LAP.best||lt<LAP.best;if(rec)LAP.best=lt;flash((rec?'Record! ':'Giro: ')+fmtT(lt));}
+          else if(!LAP.run)flash('Via! Cronometro partito');LAP.run=true;LAP.t0=now;LAP.cnt=0;}
+        else if(LAP.run)LAP.cnt++;}
+      LAP.q=q;}}
   }
   if(WD.map==='main'&&Math.hypot(V.p.x-MT.x,V.p.z-MT.z)<MT.r*1.6){
     let bi=-1,bd=1e9;for(let i=0;i<TRAIL.length;i+=2){const dx=TRAIL[i].x-V.p.x,dz=TRAIL[i].z-V.p.z,d=dx*dx+dz*dz;if(d<bd){bd=d;bi=i;}}
@@ -12890,7 +12898,7 @@ function ccCatGrid(){
   const APK=!!window.AndroidApp;
   const DECK=location.hostname==='127.0.0.1'&&location.port==='47831';
   /* Steam Deck: barra con il titolo e la versione, così si vede subito che l'aggiornamento automatico è arrivato */
-  if(DECK){const d=document.createElement('div');d.id='deckBar';d.textContent='OFFICINA MOTORI  ·  Steam Deck  ·  versione 1.20.1';
+  if(DECK){const d=document.createElement('div');d.id='deckBar';d.textContent='OFFICINA MOTORI  ·  Steam Deck  ·  versione 1.20.2';
     if(document.body)document.body.prepend(d);else addEventListener('DOMContentLoaded',()=>document.body.prepend(d));}
   if(!APK&&'serviceWorker' in navigator){
     addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').then(reg=>{
