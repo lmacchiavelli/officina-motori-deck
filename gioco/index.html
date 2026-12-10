@@ -2530,8 +2530,10 @@ const saveSet=()=>{try{localStorage.setItem('officina-set',JSON.stringify(SET));
 const QP={bassa:{aa:false,shadow:0,trees:.35,view:900,env:false,pr:1,part:.4,skid:300,sh:0},media:{aa:true,shadow:1024,soft:false,trees:.65,view:1500,env:true,pr:1.5,part:.7,skid:800,sh:42},alta:{aa:true,shadow:2048,soft:true,trees:1,view:2200,env:true,pr:2,part:1,skid:1400,sh:56},ultra:{aa:true,shadow:4096,soft:true,trees:1,view:3000,env:true,pr:2.5,part:1,skid:1400,sh:72}};
 
 /* ---------- terreno ---------- */
-const MT={x:820,z:1180,r:430,h:430},TRS={x:520,z:700},LAKE={x:-330,z:640,r:95,lvl:-1.2},ROCKG={x:610,z:560,r:85},DIRT={x:430,z:260,r:150},DRAG={x:-430,z0:-330,z1:430,hw:9};
+const MT={x:820,z:1180,r:430,h:430},TRS={x:520,z:700},LAKE={x:-330,z:640,r:95,lvl:-1.2},ROCKG={x:610,z:560,r:85},DIRT={x:40,z:660,r:150},DRAG={x:-430,z0:-330,z1:430,hw:9};
 let TX0=-700,TZ0=-500,TS=4,TN=601,TX1=TX0+TS*(TN-1),TZ1=TZ0+TS*(TN-1),SS=2,SN=1200;const HW=7;
+/* corsia dei box: dal metro 70 al 380 del rettilineo, all'interno (lato -n) */
+const PIT={s0:70,s1:380,w0:-(HW+4.5),w1:-(HW+15)};
 /* due mappe: il mondo aperto e una mappa di prova bianca con salti e acrobazie */
 function setMapDims(m){SKY.on=m==='sky';if(m==='sky'){skyBuild();const b=SKY.box,span=Math.max(b[2]-b[0],b[3]-b[1])+400;TX0=Math.floor((b[0]+b[2])/2-span/2);TZ0=Math.floor((b[1]+b[3])/2-span/2);TN=41;TS=span/(TN-1);SN=16;SS=span/SN;}else if(m==='test'){TX0=-800;TZ0=-800;TS=2;TN=801;SS=2;SN=800;}else{TX0=-700;TZ0=-500;TS=4;TN=601;SS=2;SN=1200;}TX1=TX0+TS*(TN-1);TZ1=TZ0+TS*(TN-1);}
 /* mappa di prova: rampe orientate (dir = angolo di marcia, 0 = verso +z) */
@@ -2562,7 +2564,16 @@ function buildTestData(){
   for(let j=0;j<TN;j++)for(let i=0;i<TN;i++){const k=j*TN+i;H[k]=hTest(TX0+i*TS,TZ0+j*TS);C[k]=TID;}
   TER.H=H;TER.CID=C;TER.SG=new Uint8Array(SN*SN).fill(1);TER.RM=new Uint8Array(SN*SN);TER.TB=null;TER.TP=null;TER.TRD=null;TRAIL.length=0;
 }
-const CIRC=[[-120,-150],[150,-150],[230,-120],[260,-40],[220,40],[120,60],[60,120],[110,200],[40,260],[-80,240],[-160,170],[-140,80],[-200,10],[-210,-90],[-170,-140]];
+/* circuito: 4,8 km con un rettilineo di 1,2 km, staccata in fondo, esse veloci, un curvone, un tornante, chicane e varianti */
+const CIRC=[[-120,-385],[480,-392],[1080,-386],[1205,-362],[1250,-292],[1238,-205],[1282,-140],[1385,-118],[1450,-45],[1445,70],[1380,165],[1268,182],[1188,238],[1222,330],[1172,392],[1092,370],[1078,290],[1020,215],[880,200],[740,236],[640,310],[540,282],[470,198],[360,180],[250,238],[130,300],[-20,280],[-140,215],[-230,120],[-210,10],[-150,-60],[-235,-170],[-250,-300],[-210,-372]];
+/* distanza dal circuito sulla griglia del terreno (trasformata di distanza a due passate): vicino alla pista il terreno è piano */
+const CIRCD={D:null};
+function circField(){const T=THREE,curve=new T.CatmullRomCurve3(CIRC.map(([x,z])=>new T.Vector3(x,0,z)),true,'centripetal'),n=Math.round(curve.getLength()/2),P=curve.getSpacedPoints(n);
+  const D=new Float32Array(TN*TN).fill(1e9);for(let k=0;k<n;k++){const p=P[k],i=Math.round((p.x-TX0)/TS),j=Math.round((p.z-TZ0)/TS);if(i>=0&&j>=0&&i<TN&&j<TN)D[j*TN+i]=Math.min(D[j*TN+i],Math.hypot(TX0+i*TS-p.x,TZ0+j*TS-p.z));}
+  const a=TS,b=TS*Math.SQRT2;
+  for(let j=0;j<TN;j++)for(let i=0;i<TN;i++){const k=j*TN+i;let d=D[k];if(i>0)d=Math.min(d,D[k-1]+a);if(j>0){d=Math.min(d,D[k-TN]+a);if(i>0)d=Math.min(d,D[k-TN-1]+b);if(i<TN-1)d=Math.min(d,D[k-TN+1]+b);}D[k]=d;}
+  for(let j=TN-1;j>=0;j--)for(let i=TN-1;i>=0;i--){const k=j*TN+i;let d=D[k];if(i<TN-1)d=Math.min(d,D[k+1]+a);if(j<TN-1){d=Math.min(d,D[k+TN]+a);if(i<TN-1)d=Math.min(d,D[k+TN+1]+b);if(i>0)d=Math.min(d,D[k+TN-1]+b);}D[k]=d;}
+  CIRCD.D=D;}
 const hash2=(i,j)=>{let n=(Math.imul(i,374761393)+Math.imul(j,668265263))|0;n=Math.imul(n^(n>>>13),1274126177);return((n^(n>>>16))>>>0)/4294967296;};
 /* rumore di Perlin (gradienti, interpolazione quintica 6t^5-15t^4+10t^3). per = periodo opzionale per le texture che si ripetono */
 const PERM=new Uint8Array(512),PGX=new Float32Array(16),PGZ=new Float32Array(16);
@@ -2594,7 +2605,8 @@ function hRaw(x,z){
   const dg=Math.hypot(x-ROCKG.x,z-ROCKG.z);if(dg<ROCKG.r+20){const g=sst((ROCKG.r+20-dg)/40);h+=g*(3+vn(x*.075,z*.075)*2.6+vn(x*.17+3,z*.17+9)*.9);}
   const dd=Math.hypot(x-DIRT.x,z-DIRT.z);if(dd<DIRT.r+40){const a=sst((DIRT.r+40-dd)/45);h=h*(1-a)+a*(.6+vn(x*.055,z*.055)*.5);}
   const dl=Math.hypot(x-LAKE.x,z-LAKE.z);if(dl<LAKE.r+60){const k=sst((LAKE.r+60-dl)/70);h=h*(1-k)+k*(-4.5+vn(x*.03,z*.03)*.8);}
-  const fk=sst(Math.min(boxD(x,z,-262,312,-205,312),boxD(x,z,-462,-398,-365,470))/70);
+  const dC=CIRCD.D?CIRCD.D[clamp(Math.round((z-TZ0)/TS),0,TN-1)*TN+clamp(Math.round((x-TX0)/TS),0,TN-1)]:1e9;
+  const fk=sst(Math.min(dC-42,boxD(x,z,-462,-398,-365,470))/70);
   const ef=sst(Math.min(x-TX0,TX1-x,z-TZ0,TZ1-z)/90);
   return h*fk*ef;
 }
@@ -2623,6 +2635,7 @@ function buildTerrainData(){
   if(WD.map==='test')return buildTestData();
   if(WD.map==='sky')return buildSkyData();
   const T=THREE,H=new Float32Array(TN*TN);
+  circField();
   for(let j=0;j<TN;j++)for(let i=0;i<TN;i++)H[j*TN+i]=hRaw(TX0+i*TS,TZ0+j*TS);
   TER.H=H;
   /* sentiero con tornanti: tratti che salgono di traverso sul fianco, uniti da curve a U, poi una spirale fino in vetta */
@@ -2668,8 +2681,14 @@ function buildTerrainData(){
     const k=j*TN+i,d=Math.sqrt(best),Lb=clamp(Math.abs(H[k]-by)*1.1,8,18),w=1-sst((d-5.5)/Lb);if(w>0)H[k]=H[k]*(1-w)+by*w;
   }
   /* circuito */
-  const curve=new T.CatmullRomCurve3(CIRC.map(([x,z])=>new T.Vector3(x,0,z)),true,'centripetal'),NP=900,pts=curve.getSpacedPoints(NP);pts.length=NP;
+  const curve=new T.CatmullRomCurve3(CIRC.map(([x,z])=>new T.Vector3(x,0,z)),true,'centripetal'),NP=Math.round(curve.getLength()/2),pts=curve.getSpacedPoints(NP);pts.length=NP;
   TER.TP=pts.map((p,i)=>{const q=pts[(i+1)%NP],o=pts[(i-1+NP)%NP],tx=q.x-o.x,tz=q.z-o.z,l=Math.hypot(tx,tz);return{x:p.x,z:p.z,tx:tx/l,tz:tz/l};});
+  /* raggio di curva su 24 m: cordoli dove la curva stringe, ghiaia all'esterno delle curve più strette (TG = lato esterno, +1 o -1) */
+  {const TP=TER.TP,TK=new Uint8Array(NP),TG=new Int8Array(NP);
+   for(let i=0;i<NP;i++){const a=TP[(i-6+NP)%NP],b=TP[(i+6)%NP],ang=Math.atan2(a.tx*b.tz-a.tz*b.tx,a.tx*b.tx+a.tz*b.tz),R=Math.abs(ang)>1e-4?24/Math.abs(ang):1e9;
+     if(R<240)for(let k=-9;k<=9;k++)TK[(i+k+NP)%NP]=1;
+     if(R<170)for(let k=-10;k<=22;k++)TG[(i+k+NP)%NP]=Math.sign(ang);}
+   TER.TK=TK;TER.TG=TG;}
   /* mappa delle superfici */
   const SG=new Uint8Array(SN*SN),RM=new Uint8Array(SN*SN),N3=new T.Vector3();
   for(let j=0;j<SN;j++)for(let i=0;i<SN;i++){
@@ -2681,7 +2700,12 @@ function buildTerrainData(){
     SG[k]=s;
   }
   const paint=(x,z,rad,fn)=>{const i0=Math.max(0,Math.floor((x-rad-TX0)/SS)),i1=Math.min(SN-1,Math.floor((x+rad-TX0)/SS)),j0=Math.max(0,Math.floor((z-rad-TZ0)/SS)),j1=Math.min(SN-1,Math.floor((z+rad-TZ0)/SS));for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const d=Math.hypot(TX0+(i+.5)*SS-x,TZ0+(j+.5)*SS-z);if(d<=rad)fn(j*SN+i,d);}};
-  for(const p of TER.TP)paint(p.x,p.z,HW+16,(k,d)=>{RM[k]=1;if(d<=HW)SG[k]=1;else if(d<=HW+1.4&&SG[k]!==1)SG[k]=2;});
+  /* pista: asfalto, cordoli solo in curva, ghiaia all'esterno delle curve strette, corsia dei box; tutto senza alberi */
+  {const TP=TER.TP,NP=TP.length,set=(x,z,f)=>{const i=Math.floor((x-TX0)/SS),j=Math.floor((z-TZ0)/SS);if(i>=0&&j>=0&&i<SN&&j<SN)f(j*SN+i);};
+   for(let i=0;i<NP;i++){const p=TP[i],nx=p.tz,nz=-p.tx,kb=TER.TK[i],gs=TER.TG[i];
+     for(let w=-HW-22;w<=HW+22;w+=.9)for(const a of[-.9,0,.9]){const x=p.x+nx*w+p.tx*a,z=p.z+nz*w+p.tz*a,aw=Math.abs(w);
+       set(x,z,k=>{RM[k]=1;if(aw<=HW)SG[k]=1;else if(aw<=HW+1.4){if(kb&&SG[k]!==1)SG[k]=2;}else if(gs&&Math.sign(w)===gs&&aw<=HW+15&&SG[k]!==1&&SG[k]!==2)SG[k]=7;});}}
+   for(let s=PIT.s0;s<=PIT.s1;s+=1.5){const p=TP[Math.round(s/2)%NP],nx=p.tz,nz=-p.tx;for(let w=PIT.w1;w<=PIT.w0;w+=.9)set(p.x+nx*w,p.z+nz*w,k=>{RM[k]=1;SG[k]=1;});}}
   for(const p of TRAIL)paint(p.x,p.z,10,(k,d)=>{RM[k]=1;if(d<=4.4)SG[k]=3;});
   /* maschera del sentiero per dossi e sassi, su un tracciato denso a passo di 1 m */
   const TB=new Uint8Array(SN*SN),TRD=[];
@@ -2691,7 +2715,6 @@ function buildTerrainData(){
   TER.TBpend=TB;TER.TRD=TRD;
   const rect=(xa,xb,za,zb,fn)=>{for(let j=Math.max(0,Math.floor((za-TZ0)/SS));j<=Math.min(SN-1,Math.floor((zb-TZ0)/SS));j++)for(let i=Math.max(0,Math.floor((xa-TX0)/SS));i<=Math.min(SN-1,Math.floor((xb-TX0)/SS));i++)fn(j*SN+i,TX0+(i+.5)*SS,TZ0+(j+.5)*SS);};
   rect(DRAG.x-DRAG.hw-14,DRAG.x+DRAG.hw+14,DRAG.z0-20,DRAG.z1+20,(k,x)=>{RM[k]=1;if(Math.abs(x-DRAG.x)<=DRAG.hw)SG[k]=1;});
-  rect(-60,100,-212,-160,k=>{RM[k]=1;});rect(-40,90,-140,-108,k=>{RM[k]=1;});
   TER.SG=SG;TER.RM=RM;TER.TB=TER.TBpend;
 }
 
@@ -2779,6 +2802,7 @@ function initWorld(){
     else if(s===3){r=.5+n2*.07;g=.39+n2*.05;b=.27+n2*.04;if(!rm){const m=sst((n1-.35)/.3);r=r*m+(.3+n1*.06)*(1-m);g=g*m+(.44+n1*.06)*(1-m);b=b*m+.19*(1-m);}}
     else if(s===4){const v=.42+n2*.12;r=v+.03;g=v+.01;b=v-.01;}
     else if(s===5){r=.92;g=.93;b=.96;}
+    else if(s===7){r=.72+n2*.05;g=.67+n2*.05;b=.56+n2*.04;}
     else if(s===6){r=.5;g=.47;b=.36;}
     else{r=.27+n1*.08;g=.44+n1*.07-n2*.04;b=.18+n1*.03;if(n1>.78){r+=.1;g+=.04;}
       /* prato alpino: sale di quota, l'erba si fa più rada, gialla e sassosa */
@@ -2807,21 +2831,49 @@ function initWorld(){
    for(let cj=0;cj<NCH;cj++)for(let ci=0;ci<NCH;ci++)WD.chunks.push({x:TX0+(ci+.5)*CS*TS,z:TZ0+(cj+.5)*CS*TS,l:[mk(ci,cj,1),mk(ci,cj,2),mk(ci,cj,4)],cur:-1});}
   }
   if(WD.map==='test')buildTestScene(sc);else if(WD.map==='sky')buildSkyScene(sc);else{
-  /* circuito */
-  const TP=TER.TP,vc=new T.MeshLambertMaterial({vertexColors:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
-  ribbon(TP,true,-HW,HW,.03,i=>{const v=.23+hash2(i,1)*.015;return[v,v+.005,v+.02];},vc);
+  /* circuito: asfalto, linee bianche, cordoli rossi e bianchi solo in curva, ghiaia all'esterno delle curve strette */
+  const TP=TER.TP,NPt=TP.length,vc=new T.MeshLambertMaterial({vertexColors:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+  ribbon(TP,true,-HW,HW,.03,i=>{const v=.23+hash2(i,1)*.015;return[v,v+.005,v+.02];},vc,2);
   ribbon(TP,true,HW-.55,HW-.3,.04,()=>[.95,.95,.95],vc);ribbon(TP,true,-HW+.3,-HW+.55,.04,()=>[.95,.95,.95],vc);
-  const kc=i=>Math.floor(i/3)%2?[.85,.12,.1]:[.96,.96,.96];ribbon(TP,true,HW,HW+1.4,.05,kc,vc);ribbon(TP,true,-HW-1.4,-HW,.05,kc,vc);
+  const runs=f=>{const o=[];let a=-1;for(let i=0;i<=NPt;i++){const on=i<NPt&&f(i);if(on&&a<0)a=i;if(!on&&a>=0){o.push([a,i]);a=-1;}}return o;};
+  for(const[a,b]of runs(i=>TER.TK[i])){const P=TP.slice(a,Math.min(NPt,b+1)),kc=i=>(a+i)%2?[.86,.12,.1]:[.96,.96,.96];ribbon(P,false,HW,HW+1.4,.05,kc,vc);ribbon(P,false,-HW-1.4,-HW,.05,kc,vc);}
+  for(const sg of[1,-1])for(const[a,b]of runs(i=>TER.TG[i]===sg)){const P=TP.slice(a,Math.min(NPt,b+1));ribbon(P,false,sg>0?HW+1.4:-HW-15,sg>0?HW+15:-HW-1.4,.035,i=>{const v=hash2(a+i,7)*.05;return[.73+v,.68+v,.57+v];},vc,4);}
+  /* corsia dei box con la linea bianca e il muretto */
+  {const P=TP.slice(Math.round(PIT.s0/2),Math.round(PIT.s1/2)+1);ribbon(P,false,PIT.w1,PIT.w0,.03,i=>{const v=.25+hash2(i,3)*.012;return[v,v+.005,v+.02];},vc,2);ribbon(P,false,PIT.w1+.3,PIT.w1+.5,.04,()=>[.95,.95,.95],vc);
+   const wallG=new T.BoxGeometry(.5,1,2.05),wallM=new T.MeshLambertMaterial({color:0xd8d8d2}),wl=new T.InstancedMesh(wallG,wallM,P.length),mt=new T.Matrix4(),q=new T.Quaternion(),one=new T.Vector3(1,1,1);let nw=0;
+   for(let k=8;k<P.length-8;k++){const p=P[k],w=PIT.w0+.6,x=p.x+p.tz*w,z=p.z-p.tx*w;q.setFromAxisAngle(new T.Vector3(0,1,0),Math.atan2(p.tx,p.tz));mt.compose(new T.Vector3(x,hAt(x,z)+.5,z),q,one);wl.setMatrixAt(nw++,mt);}
+   wl.count=nw;wl.castShadow=true;sc.add(wl);}
   const wM=new T.MeshLambertMaterial({color:0xffffff}),bM=new T.MeshLambertMaterial({color:0x111111}),postM=new T.MeshLambertMaterial({color:0x2a2d31}),redM=new T.MeshLambertMaterial({color:0xc8261a}),tealM=new T.MeshLambertMaterial({color:0x07646d}),greyM=new T.MeshLambertMaterial({color:0xb9bdc2});
   const t0=TP[0],sl=new T.Group();sl.position.set(t0.x,0,t0.z);sl.rotation.y=Math.atan2(t0.tx,t0.tz);
   for(let i=0;i<14;i++)for(let j=0;j<2;j++){const b=new T.Mesh(new T.BoxGeometry(2*HW/14,.02,.75),(i+j)%2?wM:bM);b.position.set(-HW+(i+.5)*2*HW/14,.06,(j-.5)*.75);sl.add(b);}
   for(const sx of[-1,1]){const p=new T.Mesh(new T.BoxGeometry(.7,7.5,.7),postM);p.position.set(sx*(HW+2.5),3.75,0);p.castShadow=true;sl.add(p);OB.list.push({x:t0.x+t0.tz*sx*(HW+2.5),z:t0.z-t0.tx*sx*(HW+2.5),r:.5});}
   const beam=new T.Mesh(new T.BoxGeometry(2*HW+5.8,1.5,.9),redM);beam.position.y=7.4;sl.add(beam);const lb=makeLabel('OFFICINA MOTORI','#c8261a',2*HW);lb.position.set(0,7.4,-.47);lb.rotation.y=Math.PI;sl.add(lb);sc.add(sl);
-  const stand=new T.Group();stand.position.set(-10,0,-150-HW-20);
-  for(let i=0;i<5;i++){const sb=new T.Mesh(new T.BoxGeometry(70,1.6+i*1.6,3),i%2?greyM:new T.MeshLambertMaterial({color:0x8a8f96}));sb.position.set(0,(1.6+i*1.6)/2,-i*3);sb.castShadow=true;stand.add(sb);}
-  const roof=new T.Mesh(new T.BoxGeometry(72,.5,17),tealM);roof.position.set(0,12.5,-6);roof.castShadow=true;stand.add(roof);for(const x of[-34,0,34]){const p=new T.Mesh(new T.BoxGeometry(.6,12.5,.6),postM);p.position.set(x,6.25,-13);stand.add(p);}sc.add(stand);
-  const pit=new T.Group();pit.position.set(25,0,-150+HW+19);const pb=new T.Mesh(new T.BoxGeometry(80,7,13),new T.MeshLambertMaterial({color:0xe9e9e6}));pb.position.y=3.5;pb.castShadow=true;pit.add(pb);const pw=new T.Mesh(new T.BoxGeometry(80.2,1.6,13.2),new T.MeshLambertMaterial({color:0x1f2a33}));pw.position.y=5;pit.add(pw);for(let i=0;i<8;i++){const d=new T.Mesh(new T.BoxGeometry(7,4.2,.2),postM);d.position.set(-35+i*10,2.1,-6.6);pit.add(d);}const pr=new T.Mesh(new T.BoxGeometry(82,.4,15),redM);pr.position.y=7.2;pit.add(pr);sc.add(pit);
-  for(let x=-14;x<=64;x+=13)OB.list.push({x:25+x-25,z:-150+HW+19,r:6.5});
+  /* punti lungo la pista: s = metri dal via, w = distanza dalla mezzeria (positiva all'esterno del rettilineo) */
+  const at=(sM,w)=>{const p=TP[((Math.round(sM/2))%NPt+NPt)%NPt];return{x:p.x+p.tz*w,z:p.z-p.tx*w,yaw:Math.atan2(p.tx,p.tz)};};
+  const lam=c=>new T.MeshLambertMaterial({color:c});
+  /* tribune lungo il rettilineo, con i sedili colorati e la copertura */
+  const seatC=[0xc8261a,0xf2f2f2,0x1f5fd6,0xf2c21b];
+  for(let n=0;n<4;n++){const sM=40+n*95,a=at(sM,HW+26),st=new T.Group();st.position.set(a.x,hAt(a.x,a.z),a.z);st.rotation.y=a.yaw;
+    for(let r=0;r<7;r++){const h=1.1+r*1.15,b=new T.Mesh(new T.BoxGeometry(3,h,80),r%2?greyM:lam(0x8a8f96));b.position.set(r*2.6,h/2,0);b.castShadow=true;st.add(b);
+      const sb=new T.Mesh(new T.BoxGeometry(.7,.45,78),lam(seatC[(r+n)%4]));sb.position.set(r*2.6-.9,h+.22,0);st.add(sb);}
+    const back=new T.Mesh(new T.BoxGeometry(.6,12,80),greyM);back.position.set(7*2.6,6,0);st.add(back);
+    const rf=new T.Mesh(new T.BoxGeometry(22,.5,82),tealM);rf.position.set(9,13,0);rf.rotation.z=.08;rf.castShadow=true;st.add(rf);
+    for(const z of[-38,0,38]){const pp=new T.Mesh(new T.BoxGeometry(.6,13,.6),postM);pp.position.set(18,6.5,z);st.add(pp);}
+    sc.add(st);for(let z=-36;z<=36;z+=12){const c=Math.cos(a.yaw),s2=Math.sin(a.yaw);OB.list.push({x:a.x+c*8+s2*z,z:a.z-s2*8+c*z,r:8});}}
+  /* edificio dei box: garage sulla corsia, piano di sopra con le vetrate, torre di controllo */
+  {const sM=(PIT.s0+PIT.s1)/2,a=at(sM,PIT.w1-9),len=PIT.s1-PIT.s0-20,pb=new T.Group();pb.position.set(a.x,hAt(a.x,a.z),a.z);pb.rotation.y=a.yaw;
+   const main=new T.Mesh(new T.BoxGeometry(16,8,len),lam(0xe9e9e6));main.position.set(0,4,0);main.castShadow=true;pb.add(main);
+   const band=new T.Mesh(new T.BoxGeometry(16.2,1.8,len+.2),lam(0x1f2a33));band.position.set(0,6.1,0);pb.add(band);
+   const doorM=lam(0x2b2f35);for(let z=-len/2+6;z<=len/2-6;z+=8){const d=new T.Mesh(new T.BoxGeometry(.2,3.6,6),doorM);d.position.set(8.05,1.8,z);pb.add(d);}
+   const tw=new T.Mesh(new T.BoxGeometry(9,20,9),lam(0xe9e9e6));tw.position.set(-1,10,-len/2+12);tw.castShadow=true;pb.add(tw);
+   const tg=new T.Mesh(new T.BoxGeometry(10,3,10),lam(0x1f2a33));tg.position.set(-1,18.5,-len/2+12);pb.add(tg);
+   const lbl=makeLabel('OFFICINA MOTORI','#c8261a',14);lbl.position.set(3.6,21.6,-len/2+12);lbl.rotation.y=Math.PI/2;pb.add(lbl);
+   sc.add(pb);const c=Math.cos(a.yaw),s2=Math.sin(a.yaw);for(let z=-len/2+6;z<=len/2-6;z+=12)OB.list.push({x:a.x+s2*z,z:a.z+c*z,r:8.5});}
+  /* cartelli della staccata prima della curva 1 e cartelloni pubblicitari lungo il rettilineo */
+  {const sEnd=1290;for(const d of[300,200,100]){const a=at(sEnd-d,HW+6),bd=makeLabel(String(d),'#111214',2.4);bd.position.set(a.x,hAt(a.x,a.z)+1.6,a.z);bd.rotation.y=a.yaw+Math.PI;sc.add(bd);
+     const pp=new T.Mesh(new T.BoxGeometry(.12,1.2,.12),postM);pp.position.set(a.x,hAt(a.x,a.z)+.6,a.z);sc.add(pp);}
+   const ads=[['OFFICINA MOTORI','#c8261a'],['GARAGE','#1f5fd6'],['PISTA','#2f9e44']].map(([t,c])=>makeLabel(t,c,9));
+   for(let k=0;k<20;k++){const sM=430+k*38,a=at(sM,HW+9),lb=ads[k%3].clone();lb.position.set(a.x,hAt(a.x,a.z)+.75,a.z);lb.rotation.y=a.yaw-Math.PI/2;sc.add(lb);}}
   /* rettilineo 0-400 m */
   const dg=new T.Mesh(new T.PlaneGeometry(DRAG.hw*2,DRAG.z1-DRAG.z0),new T.MeshLambertMaterial({color:0x3a3c40}));dg.rotation.x=-Math.PI/2;dg.position.set(DRAG.x,.03,(DRAG.z0+DRAG.z1)/2);dg.receiveShadow=true;sc.add(dg);
   for(const sx of[-1,1]){const ln=new T.Mesh(new T.PlaneGeometry(.3,DRAG.z1-DRAG.z0),wM);ln.rotation.x=-Math.PI/2;ln.position.set(DRAG.x+sx*(DRAG.hw-.6),.045,(DRAG.z0+DRAG.z1)/2);sc.add(ln);}
@@ -4131,9 +4183,11 @@ function buildMoto(c,s,opt){
     lf(skin(COWL,.62,.7,1.01,3),M.black,6,Math.PI*1.5-.55,Math.PI*1.5+.55);
     lf([[.565,.885,.13,.025,0,2],[.47,.95,.16,.045,0,2],[.38,1.04,.15,.04,0,2],[.33,1.09,.11,.025,0,2]],M.glass,10,.25,Math.PI-.25);
     /* carena laterale: fondo nero e due fiancate colorate con la presa d'aria in mezzo */
-    pn([[.42,.6,.76,.2,.19,.005],[.36,.4,.79,.19,.195,.01],[.26,.27,.8,.16,.19,.015],[.12,.23,.78,.15,.18,.015],[0,.25,.74,.15,.17,.012],[-.08,.33,.7,.15,.15,.01],[-.13,.5,.66,.13,.13,.005]],M.black);
-    pn([[.42,.6,.76,.215,.2,.006],[.36,.5,.79,.225,.205,.01],[.26,.53,.8,.232,.2,.012],[.12,.58,.78,.228,.19,.01],[0,.62,.74,.215,.18,.008],[-.1,.6,.69,.18,.16,.005]],M.paint);
-    pn([[.3,.33,.42,.18,.23,.008],[.2,.26,.445,.17,.238,.012],[.08,.24,.48,.165,.235,.012],[-.02,.26,.53,.16,.22,.01],[-.08,.32,.56,.155,.2,.006]],M.liv);
+    pn([[.42,.6,.76,.2,.19,.005],[.36,.4,.79,.21,.2,.01],[.26,.25,.8,.235,.2,.02],[.12,.21,.78,.248,.19,.02],[0,.22,.74,.248,.18,.02],[-.08,.29,.7,.24,.15,.01],[-.13,.48,.66,.2,.13,.005]],M.black);
+    pn([[.42,.6,.76,.215,.2,.006],[.36,.5,.79,.232,.205,.01],[.26,.52,.8,.25,.2,.012],[.12,.56,.78,.256,.192,.01],[0,.6,.74,.252,.182,.008],[-.1,.6,.69,.2,.16,.005]],M.paint);
+    pn([[.3,.33,.42,.23,.25,.008],[.2,.26,.445,.25,.262,.01],[.08,.24,.48,.258,.262,.01],[-.02,.26,.53,.255,.25,.008],[-.08,.32,.56,.24,.22,.006]],M.liv);
+    /* prese d'aria sul fianco e puntale sotto il motore */
+    for(const sd of[1,-1])for(let i=0;i<3;i++)bx(.006,PY(.09),.012,M.black,[PX(sd*(.24-i*.006)),PY(.66),PZ(.2-i*.045)]);
     lf([[.3,.3,.15,.05,.06,3],[.15,.25,.16,.04,.04,3],[-.05,.27,.15,.04,.04,3]],M.black,12,Math.PI+.15,Math.PI*2-.15);
     bx(PX(.34),PY(.26),.04,M.black,[0,PY(.55),PZ(.36)],[-.25,0,0]);
     /* specchietti sulla carena e cruscotto */
@@ -4158,11 +4212,18 @@ function buildMoto(c,s,opt){
     /* telaio a traliccio */
     for(const sd of[1,-1]){const x=sd*.13*sx,P1=[sd*.08,hy-.02,Hz-.05],P2=[x*1.15,.83*sy,U(.62)],P3=[x*1.2,.8*sy,U(.44)],Q1=[sd*.09,hy-.2*sy,Hz-.08],Q2=[x*1.25,.55*sy,U(.6)],Q3=[x*1.15,piv[1]+.06,piv[2]+.02];
       for(const[a,b]of[[P1,P2],[P2,P3],[Q1,Q2],[Q2,Q3],[Q1,P2],[Q2,P3],[P3,Q3],[P1,Q1]])add(mRod(a,b,.014,M.frame,true,6));
-      tube([P3,[x,.83*sy,U(.25)],[sd*.06,.9*sy,zR-.05]],.012,M.frame,8);}
+      tube([P3,[x*.9,.82*sy,U(.3)],[sd*.07,.86*sy,PZ(-.5)]],.012,M.frame,8);}
     /* serbatoio muscoloso con i convogliatori del radiatore */
-    lf([[.33,.9,.11,.05,.1,3],[.22,.945,.19,.085,.15,3.2],[.06,.945,.2,.08,.16,3.2],[-.06,.9,.16,.06,.13,3],[-.12,.86,.1,.035,.08,2.6]],M.paint);
-    pn([[.39,.6,.78,.15,.14,.015],[.3,.56,.85,.2,.18,.03],[.18,.58,.87,.215,.19,.03],[.08,.64,.83,.2,.18,.015]],M.paint);
-    pn([[.37,.5,.62,.15,.15,.005],[.25,.47,.6,.2,.2,.01],[.12,.52,.62,.19,.19,.005]],M.black);
+    const TANK=[[.37,.875,.07,.035,.06,2.6],[.32,.925,.14,.065,.12,3],[.24,.955,.19,.085,.16,3.2],[.14,.962,.205,.088,.17,3.3],[.04,.952,.19,.078,.16,3.1],[-.05,.92,.16,.062,.13,2.9],[-.12,.875,.11,.038,.085,2.6]];
+    lf(TANK,M.paint);
+    /* cuscinetti per le ginocchia e fascia della livrea sul serbatoio */
+    for(const sd of[1,-1])lf([[.02,.88,.012,.05,.05,2.4,sd*.192],[-.08,.875,.014,.045,.045,2.4,sd*.162]],M.black,8);
+    lf(skin(TANK,.06,.3,1.012,5),M.liv,6,Math.PI/2-.16,Math.PI/2+.16);
+    /* convogliatori del radiatore: guance curve ai lati del serbatoio, nere sotto */
+    for(const sd of[1,-1]){lf([[.43,.7,.012,.07,.09,2.4,sd*.15],[.37,.69,.03,.1,.13,2.6,sd*.19],[.27,.7,.035,.1,.13,2.6,sd*.21],[.17,.72,.03,.08,.1,2.6,sd*.2],[.1,.75,.01,.05,.06,2.4,sd*.18]],M.paint,10);
+      lf([[.4,.55,.01,.05,.04,2.4,sd*.15],[.33,.54,.025,.07,.05,2.4,sd*.185],[.24,.56,.025,.06,.05,2.4,sd*.19],[.17,.58,.008,.04,.03,2.4,sd*.17]],M.black,8);}
+    /* puntale sotto il motore */
+    lf([[.24,.22,.12,.05,.03,2.6],[.08,.2,.16,.06,.03,2.8],[-.06,.22,.14,.05,.03,2.6]],M.black,10,Math.PI+.1,Math.PI*2-.1);
     bx(PX(.34),PY(.24),.04,M.black,[0,PY(.62),PZ(.38)],[-.2,0,0]);
     /* sella a due livelli, fianchetti neri, codino corto */
     lf([[-.05,.82,.12,.04,.03,3],[-.27,.83,.13,.045,.03,3]],M.seat);
@@ -12827,7 +12888,7 @@ function ccCatGrid(){
   const APK=!!window.AndroidApp;
   const DECK=location.hostname==='127.0.0.1'&&location.port==='47831';
   /* Steam Deck: barra con il titolo e la versione, così si vede subito che l'aggiornamento automatico è arrivato */
-  if(DECK){const d=document.createElement('div');d.id='deckBar';d.textContent='OFFICINA MOTORI  ·  Steam Deck  ·  versione 1.19';
+  if(DECK){const d=document.createElement('div');d.id='deckBar';d.textContent='OFFICINA MOTORI  ·  Steam Deck  ·  versione 1.20';
     if(document.body)document.body.prepend(d);else addEventListener('DOMContentLoaded',()=>document.body.prepend(d));}
   if(!APK&&'serviceWorker' in navigator){
     addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').then(reg=>{
