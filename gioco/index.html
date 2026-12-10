@@ -2688,7 +2688,9 @@ function buildTerrainData(){
    for(let i=0;i<NP;i++){const a=TP[(i-6+NP)%NP],b=TP[(i+6)%NP],ang=Math.atan2(a.tx*b.tz-a.tz*b.tx,a.tx*b.tx+a.tz*b.tz),R=Math.abs(ang)>1e-4?24/Math.abs(ang):1e9;
      if(R<240)for(let k=-9;k<=9;k++)TK[(i+k+NP)%NP]=1;
      if(R<170)for(let k=-10;k<=22;k++)TG[(i+k+NP)%NP]=Math.sign(ang);}
-   TER.TK=TK;TER.TG=TG;}
+   TER.TK=TK;TER.TG=TG;
+   /* riquadro del circuito (con margine): il cronometro del giro lavora solo qui dentro */
+   let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const p of TP){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);z0=Math.min(z0,p.z);z1=Math.max(z1,p.z);}TER.TPB=[x0-40,x1+40,z0-40,z1+40];}
   /* mappa delle superfici */
   const SG=new Uint8Array(SN*SN),RM=new Uint8Array(SN*SN),N3=new T.Vector3();
   for(let j=0;j<SN;j++)for(let i=0;i<SN;i++){
@@ -3676,7 +3678,7 @@ function timers(dt,now){
   if(Math.abs(vf)<.3&&!V.rev)Object.assign(LT,{armed:true,t:0,d:0,d100:false,d400:false});
   else if(LT.armed){if(vf<0)LT.armed=false;else{LT.t+=dt;LT.d+=vf*dt;if(!LT.d100&&vk>=100){LT.d100=true;LT.r100=LT.t;flash('0-100 km/h in '+fmtT(LT.t));}if(!LT.d400&&LT.d>=400){LT.d400=true;LT.r400=LT.t;flash('400 m in '+fmtT(LT.t)+' a '+nf(vk)+' km/h');}if(LT.d100&&LT.d400)LT.armed=false;}}
   if(WD.map==='sky')skyFrame(dt);
-  if(WD.map==='main'&&V.p.x>-280&&V.p.x<330&&V.p.z>-220&&V.p.z<330){
+  const TB=TER.TPB;if(WD.map==='main'&&TB&&V.p.x>TB[0]&&V.p.x<TB[1]&&V.p.z>TB[2]&&V.p.z<TB[3]){
     let bi=0,bd=1e9;const TP=TER.TP;for(let i=0;i<TP.length;i++){const dx=TP[i].x-V.p.x,dz=TP[i].z-V.p.z,d=dx*dx+dz*dz;if(d<bd){bd=d;bi=i;}}
     if(bd<28*28){const q=Math.floor(bi*4/TP.length);if(LAP.q===null)LAP.q=q;else if(q!==LAP.q){if(q===(LAP.q+1)%4){if(q===0){if(LAP.run&&LAP.cnt===3){const lt=now-LAP.t0;LAP.last=lt;const rec=!LAP.best||lt<LAP.best;if(rec)LAP.best=lt;flash((rec?'Record! ':'Giro: ')+fmtT(lt));}LAP.run=true;LAP.t0=now;LAP.cnt=0;}else if(LAP.run)LAP.cnt++;}else LAP.cnt=-9;LAP.q=q;}}
   }
@@ -12888,7 +12890,7 @@ function ccCatGrid(){
   const APK=!!window.AndroidApp;
   const DECK=location.hostname==='127.0.0.1'&&location.port==='47831';
   /* Steam Deck: barra con il titolo e la versione, così si vede subito che l'aggiornamento automatico è arrivato */
-  if(DECK){const d=document.createElement('div');d.id='deckBar';d.textContent='OFFICINA MOTORI  ·  Steam Deck  ·  versione 1.20';
+  if(DECK){const d=document.createElement('div');d.id='deckBar';d.textContent='OFFICINA MOTORI  ·  Steam Deck  ·  versione 1.20.1';
     if(document.body)document.body.prepend(d);else addEventListener('DOMContentLoaded',()=>document.body.prepend(d));}
   if(!APK&&'serviceWorker' in navigator){
     addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').then(reg=>{
