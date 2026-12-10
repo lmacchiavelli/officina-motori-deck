@@ -4031,10 +4031,10 @@ function buildMoto(c,s,opt){
   const steerG=new T.Group(),steer=new T.Group(),forkLow=new T.Group();steerG.position.set(...Hp);steerG.rotation.x=-rake;steerG.add(steer);steer.add(forkLow);body.add(steerG);
   const fx=D.fx*Math.min(1.15,Math.max(.85,sx)),usd=kind==='sport'||kind==='naked'||kind==='enduro',axL=[0,-Lf,off];
   for(const sd of[1,-1]){const x=sd*fx;
-    if(kind==='enduro'){add(mRod([x,.02,off],[x,-Lf*.5,off],.033,M.gold,false,low?8:14),steer);add(mRod([x,-Lf*.48,off],[x,-Lf+.04,off],.024,M.black,false,low?8:12),forkLow);
+    if(kind==='enduro'){add(mRod([x,.02,off],[x,-Lf*.5,off],.033,M.gold,false,low?8:14),steer);add(mRod([x,-Lf*.48+.16,off],[x,-Lf+.04,off],.024,M.black,false,low?8:12),forkLow);
       const gd=add(new T.Mesh(mLoft([{z:-Lf*.46,y:0,w:.034,hu:.03,hd:0,n:2.4},{z:-Lf+.08,y:0,w:.032,hu:.028,hd:0,n:2.4}],low?6:10,0,Math.PI),M.black),forkLow);gd.rotation.x=-Math.PI/2;gd.position.set(x,0,off+.012);}
-    else if(usd){add(mRod([x,.02,off],[x,-Lf*.52,off],.032,M.matte,false,low?8:14),steer);add(mRod([x,-Lf*.5,off],[x,-Lf+.04,off],.024,M.gold,false,low?8:12),forkLow);}
-    else{add(mRod([x,.02,off],[x,-Lf*.55,off],.021,M.chrome,false,low?8:12),steer);add(mRod([x,-Lf*.56,off],[x,-Lf+.03,off],.03,kind==='custom'?M.chrome:M.black,false,low?8:12),forkLow);}
+    else if(usd){add(mRod([x,.02,off],[x,-Lf*.52,off],.032,M.matte,false,low?8:14),steer);add(mRod([x,-Lf*.5+.16,off],[x,-Lf+.04,off],.024,M.gold,false,low?8:12),forkLow);}
+    else{add(mRod([x,.02,off],[x,-Lf*.55-clamp(.45*Lf-.2,.04,.15),off],.021,M.chrome,false,low?8:12),steer);add(mRod([x,-Lf*.56,off],[x,-Lf+.03,off],.03,kind==='custom'?M.chrome:M.black,false,low?8:12),forkLow);}
     bx(.05,.07,.06,M.alu,[x,-Lf+.01,off],0,forkLow);}
   {const ym=kind==='custom'?M.chrome:M.alu;
     for(const[y,h]of[[.03,.035],[-.17,.04]]){const pg=mLoft([{z:-.045,y:0,w:fx+.03,hu:h/2,hd:h/2,n:4},{z:.045,y:0,w:fx+.045,hu:h/2,hd:h/2,n:4}],low?10:18);pg.rotateY(0);const pm=add(new T.Mesh(pg,ym),steer);pm.position.set(0,y,off*.5);}
@@ -4393,8 +4393,8 @@ function buildMoto(c,s,opt){
       if(st.wl>.005)forkLow.position.y=Math.min(forkLow.position.y,-.07*clamp(st.wl/.08,0,1)/Math.cos(rake));
       rider.pose(st);
     }};
-  /* il beccheggio dell'impennata ruota attorno alla ruota dietro */
-  pit.position.set(0,0,zR);body.position.set(0,0,-zR);
+  /* il beccheggio dell'impennata ruota attorno all'asse della ruota dietro: la gomma resta sull'asfalto */
+  pit.position.set(0,rR,zR);body.position.set(0,-rR,-zR);
   /* in garage: ferma, appoggiata sul piede sinistro */
   st.lean=.075;lean.rotation.z=-st.lean;
   rider.pose(st);
@@ -12902,7 +12902,7 @@ function ccCatGrid(){
   const APK=!!window.AndroidApp;
   const DECK=location.hostname==='127.0.0.1'&&location.port==='47831';
   /* Steam Deck: barra con il titolo e la versione, così si vede subito che l'aggiornamento automatico è arrivato */
-  if(DECK){const d=document.createElement('div');d.id='deckBar';d.textContent='OFFICINA MOTORI  ·  Steam Deck  ·  versione 1.20.4';
+  if(DECK){const d=document.createElement('div');d.id='deckBar';d.textContent='OFFICINA MOTORI  ·  Steam Deck  ·  versione 1.20.5';
     if(document.body)document.body.prepend(d);else addEventListener('DOMContentLoaded',()=>document.body.prepend(d));}
   if(!APK&&'serviceWorker' in navigator){
     addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').then(reg=>{
