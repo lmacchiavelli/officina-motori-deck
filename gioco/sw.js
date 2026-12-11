@@ -1,5 +1,5 @@
 /* Officina Motori: funziona anche senza rete */
-const V='officina-379c8cc74e';
+const V='officina-364f90cf29';
 const CORE=['./','index.html','three.min.js','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png'];
 /* i file nuovi si prendono sempre dal server, mai dalla cache del browser (altrimenti dopo un aggiornamento resterebbe la versione vecchia) */
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE.map(u=>new Request(u,{cache:'reload'})))));self.skipWaiting();});

@@ -44,8 +44,9 @@ body.imp .impBox .st{background:#ffd23f;color:#111}
 .mapPick[hidden]{display:none}
 .mpBox{background:var(--panel);color:var(--ink);border:3px solid var(--ink);border-radius:14px;padding:20px 22px;max-width:1080px;width:100%;box-sizing:border-box;max-height:calc(100vh - 24px);overflow:auto}
 .mpBox h2{margin:0 0 6px;font-size:28px}
-.mpRow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:14px 0 16px}
-@media (max-width:900px){.mpRow{grid-template-columns:1fr 1fr}}
+.mpRow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:14px 0 16px}
+.mpCard.mxc{background:linear-gradient(160deg,#9a5a22,#4a2a10 72%);border-color:#2a1606}
+@media (max-width:1100px){.mpRow{grid-template-columns:1fr 1fr}}
 @media (max-width:620px){.mpRow{grid-template-columns:1fr}}
 .mpCard{text-align:left;padding:18px;border:3px solid #0d2a1c;border-radius:12px;background:linear-gradient(160deg,#2c6a3f,#173a26 70%);color:#fff;min-height:160px;display:flex;flex-direction:column;gap:10px;font:inherit;cursor:pointer}
 .mpCard b{font-size:26px;line-height:1.1}
@@ -555,6 +556,12 @@ td:last-child{text-align:right;font-weight:700;white-space:nowrap;font-variant-n
 .mbox input[type=range]{width:100%}
 .mbox input[type=range]::-webkit-slider-runnable-track{background:#6a6e75}
 .mbox input[type=range]::-webkit-slider-thumb{background:#ff4a35;border-color:#15171a;box-shadow:0 0 0 2px #fff}
+.mver{font-family:system-ui,sans-serif;font-size:15px;font-weight:700;color:#c9cdd2;margin-left:8px;vertical-align:middle}
+.mgo{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 14px;padding:10px 12px;border:2px solid #c8873a;border-radius:10px;background:#2a1f14}
+.mgo b{font-size:18px;color:#ffd9a6;margin-right:4px}
+.mgo button{min-height:46px;padding:5px 14px;border-radius:8px;border:2px solid #8a8f96;background:#24272b;color:#fff;font-weight:700;font-size:17px}
+.mgo button.mxb{background:#ff9a2e;border-color:#ff9a2e;color:#111}
+.mgo button[aria-current=true]{box-shadow:inset 0 -4px 0 #ff4a35}
 .mfoot{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;padding-top:12px;border-top:2px solid #34383d}
 .mfoot .pri{background:#ff4a35;border-color:#ff4a35;color:#111}
 .mfocus{outline:4px solid #ffcf3f!important;outline-offset:2px}
@@ -610,7 +617,8 @@ td:last-child{text-align:right;font-weight:700;white-space:nowrap;font-variant-n
   <div id="flash"></div>
   <div id="menu" hidden><div class="mbox" role="dialog" aria-label="Impostazioni">
     <button type="button" class="mx" data-ma="resume">Riprendi</button>
-    <h2>Pausa</h2>
+    <h2>Pausa <small class="mver">versione 1.26.1</small></h2>
+    <div class="mgo" id="mGo"></div>
     <div class="mtabs" id="mTabs"></div>
     <div id="mBody"></div>
     <div class="mfoot" id="mFoot"></div>
@@ -1341,10 +1349,10 @@ $('#bDrive').onclick=()=>chooseMap();
 function chooseMap(){
   let m=$('#mapPick');
   if(!m){m=document.createElement('div');m.id='mapPick';m.className='mapPick';m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');m.setAttribute('aria-label','Scegli la mappa');document.body.appendChild(m);
-    m.addEventListener('click',e=>{const b=e.target.closest('[data-map]');if(b){m.hidden=true;openWorld(b.dataset.map);return;}if(e.target===m||e.target.closest('[data-mapx]'))m.hidden=true;});
+    m.addEventListener('click',e=>{const b=e.target.closest('[data-map]');if(b){m.hidden=true;openWorld(b.dataset.map,b.dataset.spawn);return;}if(e.target===m||e.target.closest('[data-mapx]'))m.hidden=true;});
     document.addEventListener('keydown',e=>{if(!m.hidden&&e.key==='Escape'){e.preventDefault();m.hidden=true;}});}
-  m.innerHTML=`<div class="mpBox"><h2>Dove vuoi guidare?</h2><div class="mpRow"><button type="button" class="mpCard" data-map="main"><b>Mondo aperto</b><span>Circuito, rettilineo 0-400 m, arena sterrata, terreni disconnessi e la montagna con i tornanti.</span></button><button type="button" class="mpCard test" data-map="test"><b>Mappa di prova</b><span>Piana bianca a griglia di 1,6 km con trampolini, salto grande, mega rampa, conca, half pipe, dossi e scalini.</span></button><button type="button" class="mpCard sky" data-map="sky"><b>Strada nel vuoto</b><span>Uno sterrato di 12 km sospeso nel cielo, tra isole volanti con le cascate, che sale fino al faro della vetta: caverne con i cristalli, ponti di legno e d'acciaio, salti con le rampe e tornanti. Sotto c'è il vuoto: se cadi riparti dall'ultimo punto di controllo. Difficilissimo.</span></button></div><button type="button" class="btn" data-mapx>Annulla</button></div>`;
-  m.hidden=false;const f=m.querySelector('[data-map="'+(typeof WD!=='undefined'?WD.map:'main')+'"]');if(f)f.focus();
+  m.innerHTML=`<div class="mpBox"><h2>Dove vuoi guidare?</h2><div class="mpRow"><button type="button" class="mpCard" data-map="main"><b>Mondo aperto</b><span>Circuito, rettilineo 0-400 m, arena sterrata, pista da motocross, terreni disconnessi e la montagna con i tornanti.</span></button><button type="button" class="mpCard mxc" data-map="main" data-spawn="mx"><b>Pista da motocross</b><span>Nel mondo aperto: 2,9 km di sterrato con paraboliche, doppi, tripli e due mega salti. Parti dal cancello di partenza.</span></button><button type="button" class="mpCard test" data-map="test"><b>Mappa di prova</b><span>Piana bianca a griglia di 1,6 km con trampolini, salto grande, mega rampa, conca, half pipe, dossi e scalini.</span></button><button type="button" class="mpCard sky" data-map="sky"><b>Strada nel vuoto</b><span>Uno sterrato di 12 km sospeso nel cielo, tra isole volanti con le cascate, che sale fino al faro della vetta: caverne con i cristalli, ponti di legno e d'acciaio, salti con le rampe e tornanti. Sotto c'è il vuoto: se cadi riparti dall'ultimo punto di controllo. Difficilissimo.</span></button></div><button type="button" class="btn" data-mapx>Annulla</button></div>`;
+  m.hidden=false;const f=m.querySelector('[data-map="'+(typeof WD!=='undefined'?WD.map:'main')+'"]:not([data-spawn])');if(f)f.focus();
 }
 $('#presetRow').innerHTML=Object.keys(PRE).map(k=>`<button type="button" data-pre="${k}">${STY[k].n}</button>`).join('');
 $('#presetRow').addEventListener('click',e=>{const b=e.target.closest('[data-pre]');if(!b)return;pushHist();car=presetCar(b.dataset.pre);currentId=null;commit(true);$('#aiOut').innerHTML='';$('#aiStatus').textContent='';toast(car.name+' caricata');});
@@ -3635,7 +3643,8 @@ function renderMenu(){
     <p class="hint">Disposizione predefinita di Forza Horizon 6 (Layout 1).</p><table class="mtable"><tr><th>Azione</th><th>Xbox</th><th>PlayStation</th><th>Tastiera</th></tr>${LAYOUT.map(([a,p,k])=>`<tr><td>${a}</td><td>${GLY.xbox[p]}</td><td>${GLY.ps[p]}</td><td>${k}</td></tr>`).join('')}</table>`;void g;}
   if(MTAB==='grafica')h+=`<div class="mstat">Risoluzione di rendering attuale: ${WD.resTxt||''}. Se scatta, scendi di qualità o di risoluzione.</div>`;
   $('#mBody').innerHTML=h;
-  $('#mFoot').innerHTML=`<button type="button" class="pri" data-ma="resume">Riprendi</button><button type="button" data-ma="rewind">Riavvolgi</button><button type="button" data-ma="upright">Raddrizza l'auto</button>`+spawnList().map(([k,l])=>`<button type="button" data-ma="sp-${k}">${l}</button>`).join('')+`<button type="button" data-ma="map">Cambia mappa</button><button type="button" data-ma="exit">Torna in officina</button>`;
+  $('#mGo').innerHTML='<b>Vai a</b>'+spawnList().map(([k,l])=>`<button type="button" data-ma="sp-${k}"${k==='mx'?' class="mxb"':''}${k===WD.spawnAt?' aria-current="true"':''}>${l}</button>`).join('');
+  $('#mFoot').innerHTML=`<button type="button" class="pri" data-ma="resume">Riprendi</button><button type="button" data-ma="rewind">Riavvolgi</button><button type="button" data-ma="upright">Raddrizza l'auto</button><button type="button" data-ma="map">Cambia mappa</button><button type="button" data-ma="exit">Torna in officina</button>`;
   const fs=menuFocusables();MF=clamp(MF,0,fs.length-1);fs.forEach((f,i)=>f.classList.toggle('mfocus',i===MF&&WD.lastDev==='pad'));
 }
 const menuFocusables=()=>$$('#menu button,#menu input[type=range]');
@@ -3681,10 +3690,11 @@ function disposeWorld(){
   ppDispose();GFX.grass=null;WD.tcol=null;mxReset();
   WD.sc=null;WD.ready=false;WD.chunks=null;WD.trees=null;WD.car=null;OB.list.length=0;OB.cells.clear();TRAIL.length=0;Object.assign(TER,{H:null,SG:null,RM:null,TP:null,TB:null,TRD:null,CID:null});
 }
-function openWorld(map){
+function openWorld(map,sp){
   if(typeof THREE==='undefined'){toast('La grafica 3D non è disponibile in questo browser');return;}
   map=map==='test'||map==='main'||map==='sky'?map:WD.map;
   if(map!==WD.map||!TER.H&&!WD.ready){if(WD.ready)disposeWorld();WD.map=map;setMapDims(map);WD.spawnAt=map==='test'?'tcen':map==='sky'?'sstart':'circ';}
+  if(sp&&map==='main')WD.spawnAt=sp;
   $('#world').hidden=false;WD.open=true;document.body.style.overflow='hidden';AE.init();
   WD.rotOk=false;AQ.t=AQ.n=0;setMob(isTouch());if(WD.mob)phoneEnter();
   const go=()=>{
@@ -5289,7 +5299,9 @@ function mxScene(sc){
    for(const d of[-.4,.4]){const po=new T.Mesh(new T.BoxGeometry(.2,3.2,.2),pm);po.position.set(x+Math.cos(lb.rotation.y)*d*10,hAt(x,z)+1.6,z-Math.sin(lb.rotation.y)*d*10);sc.add(po);}}
 }
 /* mini mappa: il tracciato in marrone */
-function mxMini(g,MXf,MZf){const P=MXT.P;if(!P)return;g.strokeStyle='#c8873a';g.lineWidth=3;g.beginPath();for(let i=0;i<P.length;i+=16){const p=P[i];i?g.lineTo(MXf(p.x),MZf(p.z)):g.moveTo(MXf(p.x),MZf(p.z));}g.closePath();g.stroke();}
+function mxMini(g,MXf,MZf){const P=MXT.P;if(!P)return;let cx=0,cz=0;g.beginPath();for(let i=0;i<P.length;i+=16){const p=P[i];cx+=p.x;cz+=p.z;i?g.lineTo(MXf(p.x),MZf(p.z)):g.moveTo(MXf(p.x),MZf(p.z));}g.closePath();
+  g.lineJoin='round';g.strokeStyle='#2a1606';g.lineWidth=6;g.stroke();g.strokeStyle='#ffa040';g.lineWidth=3.5;g.stroke();
+  const k=Math.ceil(P.length/16),x=MXf(cx/k),y=MZf(cz/k);g.font='bold 19px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=4;g.strokeStyle='#111';g.strokeText('MX',x,y);g.fillStyle='#ffd08a';g.fillText('MX',x,y);g.textAlign='start';g.textBaseline='alphabetic';}
 /* cronometro del giro di motocross: parte passando il cancello, il giro vale se si è fatta quasi tutta la pista */
 const MXL={run:false,t0:0,best:null,prev:-1,max:0};
 function mxLap(now){
@@ -13444,7 +13456,7 @@ function ccCatGrid(){
   const APK=!!window.AndroidApp;
   const DECK=location.hostname==='127.0.0.1'&&location.port==='47831';
   /* Steam Deck: barra con il titolo e la versione, così si vede subito che l'aggiornamento automatico è arrivato */
-  if(DECK){const d=document.createElement('div');d.id='deckBar';d.textContent='OFFICINA MOTORI  ·  Steam Deck  ·  versione 1.26.0';
+  if(DECK){const d=document.createElement('div');d.id='deckBar';d.textContent='OFFICINA MOTORI  ·  Steam Deck  ·  versione 1.26.1';
     if(document.body)document.body.prepend(d);else addEventListener('DOMContentLoaded',()=>document.body.prepend(d));}
   if(!APK&&'serviceWorker' in navigator){
     addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').then(reg=>{
