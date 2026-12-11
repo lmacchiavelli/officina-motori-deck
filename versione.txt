@@ -1,1 +1,1 @@
-1.24.0 officina-3597b6fb10
+1.25.0 officina-7db1230d01

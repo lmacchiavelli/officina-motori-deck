@@ -2621,8 +2621,8 @@ function trW(x,z){const B=TER.TB;if(!B)return 0;let fx=(x-TX0)/SS-.5,fz=(z-TZ0)/
 const microRaw=(x,z)=>.16*(perlin(x*.3+11,z*.3)*.5+.5)+.06*(perlin(x*.85,z*.85+7)*.5+.5)+.36*Math.max(0,perlin(x*.13+5,z*.13)-.22);
 const TRAIL=[];
 function hGrid(x,z){const H=TER.H;let fx=(x-TX0)/TS,fz=(z-TZ0)/TS;if(fx<0)fx=0;if(fz<0)fz=0;if(fx>TN-1.001)fx=TN-1.001;if(fz>TN-1.001)fz=TN-1.001;const i=fx|0,j=fz|0,u=fx-i,v=fz-j,k=j*TN+i,a=H[k],b=H[k+1],c=H[k+TN],d=H[k+TN+1];return u+v<=1?a+(b-a)*u+(c-a)*v:d+(c-d)*(1-u)+(b-d)*(1-v);}
-function hAt(x,z){if(SKY.on)return hSky(x,z);const h=hGrid(x,z),w=TER.TB?trW(x,z):0;return w?h+w*microRaw(x,z):h;}
-function nAt(x,z,out){if(SKY.on)return nSky(x,z,out);const H=TER.H;let fx=(x-TX0)/TS,fz=(z-TZ0)/TS;if(fx<0)fx=0;if(fz<0)fz=0;if(fx>TN-1.001)fx=TN-1.001;if(fz>TN-1.001)fz=TN-1.001;const i=fx|0,j=fz|0,u=fx-i,v=fz-j,k=j*TN+i;let dx,dz;if(u+v<=1){dx=(H[k+1]-H[k])/TS;dz=(H[k+TN]-H[k])/TS;}else{dx=(H[k+TN+1]-H[k+TN])/TS;dz=(H[k+TN+1]-H[k+1])/TS;}const w=TER.TB?trW(x,z):0;if(w){dx+=w*(microRaw(x+.25,z)-microRaw(x-.25,z))*2;dz+=w*(microRaw(x,z+.25)-microRaw(x,z-.25))*2;}const l=Math.hypot(dx,1,dz);return out.set(-dx/l,1/l,-dz/l);}
+function hAt(x,z){if(SKY.on)return hSky(x,z);const h=hGrid(x,z),w=TER.TB?trW(x,z):0;return(w?h+w*microRaw(x,z):h)+(MXT.off?mxOff(x,z):0);}
+function nAt(x,z,out){if(SKY.on)return nSky(x,z,out);const H=TER.H;let fx=(x-TX0)/TS,fz=(z-TZ0)/TS;if(fx<0)fx=0;if(fz<0)fz=0;if(fx>TN-1.001)fx=TN-1.001;if(fz>TN-1.001)fz=TN-1.001;const i=fx|0,j=fz|0,u=fx-i,v=fz-j,k=j*TN+i;let dx,dz;if(u+v<=1){dx=(H[k+1]-H[k])/TS;dz=(H[k+TN]-H[k])/TS;}else{dx=(H[k+TN+1]-H[k+TN])/TS;dz=(H[k+TN+1]-H[k+1])/TS;}const w=TER.TB?trW(x,z):0;if(w){dx+=w*(microRaw(x+.25,z)-microRaw(x-.25,z))*2;dz+=w*(microRaw(x,z+.25)-microRaw(x,z-.25))*2;}if(MXT.off){const g=mxGrad(x,z);dx+=g[0];dz+=g[1];}const l=Math.hypot(dx,1,dz);return out.set(-dx/l,1/l,-dz/l);}
 const sIdx=(x,z)=>clamp(Math.floor((z-TZ0)/SS),0,SN-1)*SN+clamp(Math.floor((x-TX0)/SS),0,SN-1);
 const surfAt=(x,z)=>SKY.on?sSky(x,z):TER.SG[sIdx(x,z)];
 /* superfici: a=asfalto (usa aderenza su strada), m=moltiplicatore aderenza su sterrato, B=rigidezza, crr=rotolamento extra */
@@ -2637,6 +2637,7 @@ const SURF=[
  {n:'Ghiaia del bordo',a:0,m:.94,B:.72,crr:.02,dust:[.8,.76,.66],rumble:1}
 ];
 function buildTerrainData(){
+  mxReset();
   if(WD.map==='test')return buildTestData();
   if(WD.map==='sky')return buildSkyData();
   const T=THREE,H=new Float32Array(TN*TN);
@@ -2722,6 +2723,7 @@ function buildTerrainData(){
   TER.TBpend=TB;TER.TRD=TRD;
   const rect=(xa,xb,za,zb,fn)=>{for(let j=Math.max(0,Math.floor((za-TZ0)/SS));j<=Math.min(SN-1,Math.floor((zb-TZ0)/SS));j++)for(let i=Math.max(0,Math.floor((xa-TX0)/SS));i<=Math.min(SN-1,Math.floor((xb-TX0)/SS));i++)fn(j*SN+i,TX0+(i+.5)*SS,TZ0+(j+.5)*SS);};
   rect(DRAG.x-DRAG.hw-14,DRAG.x+DRAG.hw+14,DRAG.z0-20,DRAG.z1+20,(k,x)=>{RM[k]=1;if(Math.abs(x-DRAG.x)<=DRAG.hw)SG[k]=1;});
+  mxBuild(SG,RM);
   TER.SG=SG;TER.RM=RM;TER.TB=TER.TBpend;
 }
 
@@ -2902,6 +2904,7 @@ function initWorld(){
   const ta=TRAIL[6],sd=hAt(ta.x+ta.tz*7.5,ta.z-ta.tx*7.5)<hAt(ta.x-ta.tz*7.5,ta.z+ta.tx*7.5)?1:-1;sign('SALITA IN VETTA','#07646d',ta.x+ta.tz*7.5*sd,ta.z-ta.tx*7.5*sd,Math.atan2(ta.tx,ta.tz)+Math.PI,8);
   const trM=gfxPatch(new T.MeshLambertMaterial({vertexColors:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),'terrain');
   ribbon(TER.TRD,false,-3.8,3.8,.05,i=>{const v=hash2(i>>1,2)*.05;return[.53+v,.41+v,.29+v];},trM,8);
+  mxScene(sc);
   const postG=new T.BoxGeometry(.18,1.1,.18),posts=new T.InstancedMesh(postG,new T.MeshLambertMaterial({color:0xffffff}),Math.ceil(TRAIL.length/10)*2);let np=0;
   for(let i=0;i<TRAIL.length;i+=10)for(const sx of[-1,1]){const p=TRAIL[i],x=p.x+p.tz*sx*5.2,z=p.z-p.tx*sx*5.2;mtx.makeTranslation(x,hAt(x,z)+.55,z);posts.setMatrixAt(np,mtx);posts.setColorAt(np,new T.Color((i/10)%2?0xff4a35:0xffffff));np++;}
   posts.count=np;sc.add(posts);
@@ -2936,7 +2939,7 @@ function initWorld(){
   if(WD.map==='sky')skyMini(mg,MX,MZ,MS);
   if(WD.map==='main'){const TP=TER.TP;mg.lineJoin='round';mg.strokeStyle='#f2f2f2';mg.lineWidth=3;mg.beginPath();TP.forEach((p,i)=>i?mg.lineTo(MX(p.x),MZ(p.z)):mg.moveTo(MX(p.x),MZ(p.z)));mg.closePath();mg.stroke();
   mg.strokeStyle='#ffcf3f';mg.lineWidth=2;mg.beginPath();TRAIL.forEach((p,i)=>i?mg.lineTo(MX(p.x),MZ(p.z)):mg.moveTo(MX(p.x),MZ(p.z)));mg.stroke();
-  mg.fillStyle='#d9d9d9';mg.fillRect(MX(DRAG.x-DRAG.hw)-1,MZ(DRAG.z0),3,(DRAG.z1-DRAG.z0)/MS);}
+  mg.fillStyle='#d9d9d9';mg.fillRect(MX(DRAG.x-DRAG.hw)-1,MZ(DRAG.z0),3,(DRAG.z1-DRAG.z0)/MS);mxMini(mg,MX,MZ);}
   WD.mini={g:$('#mini').getContext('2d'),base:mb,MX,MZ};
   fxInit();
   grassInit(sc);
@@ -3011,12 +3014,13 @@ function spawnPos(k){
     case 'dirt':return[DIRT.x,DIRT.z-110,0];
     case 'trail':{const a=TRAIL[3],b=TRAIL[10];return[a.x,a.z,Math.atan2(b.x-a.x,b.z-a.z)];}
     case 'rock':return[ROCKG.x,ROCKG.z-ROCKG.r-12,0];
+    case 'mx':if(MXT.P)return mxSpawn();
     case 'peak':{let bi=TRAIL.length-14;for(let i=TRAIL.length-90;i<TRAIL.length-8;i++)if(TRAIL[i].y>TRAIL[bi].y)bi=i;const a=TRAIL[bi],b=TRAIL[bi+6];return[a.x,a.z,Math.atan2(b.x-a.x,b.z-a.z)];}
     case 'sstart':case 'scp':return skySpawn(k);
     default:{if(WD.map==='sky')return skySpawn('sstart');if(WD.map==='test')return[-20,-380,0];const t=TER.TP[TER.TP.length-14];return[t.x,t.z,Math.atan2(t.tx,t.tz)];}
   }
 }
-const SPAWNS_MAIN=[['circ','Circuito'],['drag','Rettilineo 0-400 m'],['dirt','Arena sterrata'],['trail','Salita in montagna'],['rock','Terreni disconnessi'],['peak','Vetta']];
+const SPAWNS_MAIN=[['circ','Circuito'],['drag','Rettilineo 0-400 m'],['dirt','Arena sterrata'],['trail','Salita in montagna'],['rock','Terreni disconnessi'],['mx','Motocross'],['peak','Vetta']];
 const SPAWNS_TEST=[['tcen','Centro'],['tkick','Trampolini'],['tjump','Salto grande'],['tmega','Mega rampa'],['tbowl','Conca'],['twhoop','Dossi'],['tstairs','Scalini'],['tpipe','Half pipe'],['ttilt','Ruote in alto']];
 const SPAWNS_SKY=[['scp','Ultimo punto di controllo'],['sstart','Ricomincia da capo']];
 const spawnList=()=>WD.map==='test'?SPAWNS_TEST:WD.map==='sky'?SPAWNS_SKY:SPAWNS_MAIN;
@@ -3168,11 +3172,13 @@ function vStep(dt,inp){
   V.air=anyC?0:V.air+dt;if(anyC)V.airC=0;
   /* in volo l'auto si mette piano piano come il terreno dove atterrerà (rollio a zero), così arriva con le quattro ruote
      invece che di muso o di coda; nella strada nel vuoto l'aiuto è più forte */
+  /* moto che si stacca da un ciglio o da una gobba: il pilota assorbe e la rotazione in avanti non continua in volo */
+  if(!anyC&&st.moto&&V.air<.16){const ax=_a.set(1,0,0).applyQuaternion(V.q),wp=V.w.dot(ax);V.w.addScaledVector(ax,-wp*(1-Math.exp(-dt*12)));}
   if(!anyC&&V.air>.08){const ax=_a.set(1,0,0).applyQuaternion(V.q),az=_b.set(0,0,1).applyQuaternion(V.q),ay=_r.set(0,1,0).applyQuaternion(V.q);
     /* dove atterrerà: la parabola viene seguita fino alla strada (ogni 8 passi) e l'auto si inclina come la strada in quel punto */
     if(!(V.airC>0)){V.airS=landSlope(V.p.x,V.p.y-P.h,V.p.z,V.v.x,V.v.y,V.v.z);V.airC=8;}V.airC--;
     const vh=Math.hypot(V.v.x,V.v.z),pitch=Math.asin(clamp(az.y,-1,1)),roll=Math.atan2(ax.y,ay.y),tp=V.airS!=null?clamp(Math.atan(V.airS),-.4,.3):vh>3?clamp(Math.atan2(V.v.y,vh)*.6,-.3,.25):pitch;
-    const kg=SKY.on?2.6:1.8,k=1-Math.exp(-(SKY.on?3.2:2.2)*dt),wx=V.w.dot(ax),wz=V.w.dot(az);
+    const kg=SKY.on?2.6:st.moto?2.6:1.8,k=1-Math.exp(-(SKY.on?3.2:st.moto?4.5:2.2)*dt),wx=V.w.dot(ax),wz=V.w.dot(az);
     let ctl=0,ak=1;if(st.moto){const wh=clamp(inp.wh||0,-1,1),bk=clamp(inp.brk||0,0,1);ctl=wh*1.25+clamp(inp.thr||0,0,1)*.4-bk*.7;if(Math.abs(wh)>.05||bk>.05)ak=.3;}
     const tx=clamp(-(tp-pitch)*kg*ak-ctl,-3.5,3.5),tz=clamp(-roll*kg,-3,3);
     V.w.addScaledVector(ax,(tx-wx)*k).addScaledVector(az,(tz-wz)*k);}
@@ -3672,7 +3678,7 @@ function buildWorldCar(){
 }
 function disposeWorld(){
   if(WD.sc)WD.sc.traverse(o=>{if(o.userData&&o.userData.ccKeep)return;if(o.geometry)o.geometry.dispose();if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(m.map)m.map.dispose();m.dispose();});});
-  ppDispose();GFX.grass=null;WD.tcol=null;
+  ppDispose();GFX.grass=null;WD.tcol=null;mxReset();
   WD.sc=null;WD.ready=false;WD.chunks=null;WD.trees=null;WD.car=null;OB.list.length=0;OB.cells.clear();TRAIL.length=0;Object.assign(TER,{H:null,SG:null,RM:null,TP:null,TB:null,TRD:null,CID:null});
 }
 function openWorld(map){
@@ -3696,6 +3702,7 @@ function closeWorld(){if(WD.crash)crashAbort();if(WD.mob)phoneLeave();$('#rotate
 
 /* ---------- cronometri ---------- */
 function timers(dt,now){
+  if(WD.map==='main')mxLap(now);
   const vf=V.v.dot(EZ),vk=vf*3.6;if(Math.abs(vk)>LT.vmax)LT.vmax=Math.abs(vk);
   if(Math.abs(vf)<.3&&!V.rev)Object.assign(LT,{armed:true,t:0,d:0,d100:false,d400:false});
   else if(LT.armed){if(vf<0)LT.armed=false;else{LT.t+=dt;LT.d+=vf*dt;if(!LT.d100&&vk>=100){LT.d100=true;LT.r100=LT.t;flash('0-100 km/h in '+fmtT(LT.t));}if(!LT.d400&&LT.d>=400){LT.d400=true;LT.r400=LT.t;flash('400 m in '+fmtT(LT.t)+' a '+nf(vk)+' km/h');}if(LT.d100&&LT.d400)LT.armed=false;}}
@@ -5176,6 +5183,114 @@ function gfxFrame(dt){
 }
 if(window.__T){window.__T.GFX=GFX;window.__T.PP=PP;}
 
+/* ---------- pista da motocross nella mappa principale (nord-ovest): sterrato, curve paraboliche e tanti salti ----------
+   I salti sono un rilievo in più sopra il terreno: una griglia fine (mezzo metro) che si somma all'altezza del terreno
+   in hAt e nAt, così la fisica li sente tutti; la superficie si vede con una striscia di terra ad alta risoluzione. */
+const MXT={off:null,sr:null,P:null,L:0,x0:0,z0:0,NX:0,NZ:0,g:[0,0]};
+const MX_CP=[[-212,1215],[-205,1420],[-232,1472],[-277,1466],[-292,1410],[-292,1225],[-322,1172],[-380,1160],[-500,1170],[-540,1210],[-545,1300],[-540,1480],[-520,1560],[-460,1590],[-300,1595],[-160,1590],[-120,1550],[-108,1450],[-112,1255],[-132,1168],[-172,1128],[-212,1145]];
+/* salti, in metri dal via:
+   T  tavolone   [s, altezza, rampa, piano]          D/TR doppio/triplo [s, altezza, rampa, vuoto]
+   SU gradino in salita [s, altezza, rampa, vuoto, altezza del piano, piano]   SD gradino in discesa [s, altezza, salita, piano]
+   R  ritmica    [s, quante gobbe, altezza, passo]   W  whoops (gobbe piccole e fitte) [s, quante, altezza, passo] */
+const MX_J=[
+ ['T',40,2,9,14],['D',100,1.8,7,9],['R',150,3,.9,14],['W',200,7,.38,4.3],
+ ['SU',368,1.5,6,5.5,2.4,10],['D',420,2.1,8,10],['R',472,4,.95,14],
+ ['T',655,2.6,10,18],['D',715,2.1,8,11],['W',762,5,.42,4.2],
+ ['D',890,1.8,7,10],['R',925,4,.9,13.5],['W',990,8,.4,4.3],['T',1035,3,11,22],['TR',1120,2.4,9,13],
+ ['SD',1255,2.4,18,5],['R',1312,4,1,14],['D',1380,1.9,7,9.5],['TR',1500,2.6,10,14],
+ ['W',1665,9,.42,4.3],['D',1730,1.9,7,10],['SU',1785,1.6,6,6,2.6,13],['R',1850,3,.9,14],['T',1905,2.2,9,15],['D',1965,2,7,11],['R',2015,3,.8,13]];
+/* profilo di un salto: tratti in fila [lunghezza, funzione dell'avanzamento u] */
+function mxSegs(j){
+  const k=(h,L)=>[L,u=>h*Math.pow(u/L,1.7)],fl=(h,L)=>[L,()=>h],dn=(h,L)=>[L,u=>h*Math.pow(1-u/L,1.8)],gp=(L,h)=>[L,u=>Math.max(0,(h||0)-u)],fc=(h,L)=>[L,u=>h*u/L],
+        rl=(n,h,l)=>[n*l,u=>h*(1-Math.cos(2*Math.PI*u/l))/2];
+  switch(j[0]){
+    case 'T':return[k(j[2],j[3]),fl(j[2],j[4]),dn(j[2],4.6*j[2])];
+    case 'D':case 'TR':{const hl=j[2]*1.05;return[k(j[2],j[3]),gp(j[4],j[2]),fc(hl,1.6*hl),dn(hl,4.6*hl)];}
+    case 'SU':return[k(j[2],j[3]),gp(j[4],j[2]),fc(j[5],2),fl(j[5],j[6]),dn(j[5],4.2*j[5])];
+    case 'SD':{const h=j[2],hl=.6*h;return[[j[3],u=>h*(1-Math.cos(Math.PI*u/j[3]))/2],fl(h,j[4]),[3,u=>h+.5*Math.pow(u/3,1.7)],[4.6*hl+h,u=>Math.max(h+.5-u,hl*Math.pow(Math.max(0,1-u/(4.6*hl)),1.8))]];}
+    case 'R':case 'W':return[rl(j[2],j[3],j[4])];
+  }
+  return[];
+}
+function mxReset(){MXT.off=null;MXT.sr=null;MXT.P=null;MXT.L=0;}
+/* costruzione dei dati (dentro buildTerrainData della mappa principale): tracciato, rilievo, superficie e niente alberi */
+function mxBuild(SG,RM){
+  mxReset();const T=THREE;
+  const curve=new T.CatmullRomCurve3(MX_CP.map(([x,z])=>new T.Vector3(x,0,z)),true,'centripetal'),L=curve.getLength(),ds=.25,n=Math.round(L/ds),Q=curve.getSpacedPoints(n);
+  const P=[];for(let i=0;i<n;i++){const a=Q[(i-1+n)%n],b=Q[(i+1)%n],tx=b.x-a.x,tz=b.z-a.z,l=Math.hypot(tx,tz)||1;P.push({x:Q[i].x,z:Q[i].z,tx:tx/l,tz:tz/l,s:i*ds,j:0,b:0,sg:0});}
+  /* profilo dei salti lungo la pista */
+  for(const j of MX_J){let s=j[1];for(const[sl,f]of mxSegs(j)){const i0=Math.round(s/ds),i1=Math.round((s+sl)/ds);for(let i=i0;i<i1&&i<n;i++)P[i].j=Math.max(P[i].j,f(i*ds-s));s+=sl;}}
+  /* curve paraboliche: più la curva è stretta più il bordo esterno si alza (fino a 1,5 m) */
+  const K=new Float32Array(n),w=Math.round(6/ds);
+  for(let i=0;i<n;i++){const a=P[(i-w+n)%n],b=P[(i+w)%n];K[i]=Math.atan2(a.tx*b.tz-a.tz*b.tx,a.tx*b.tx+a.tz*b.tz)/(2*w*ds);}
+  for(let i=0;i<n;i++){let ks=0;for(let q=-w;q<=w;q++)ks+=K[(i+q+n)%n];ks/=2*w+1;const R=1/Math.max(1e-5,Math.abs(ks));P[i].b=R<120?Math.min(1.5,34/R)*sst((120-R)/50):0;P[i].sg=Math.sign(ks);}
+  /* griglia del rilievo: mezzo metro, quanto serve a contenere la pista con le spalle */
+  let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const p of P){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);z0=Math.min(z0,p.z);z1=Math.max(z1,p.z);}
+  x0-=12;z0-=12;x1+=12;z1+=12;const NX=Math.ceil((x1-x0)*2)+2,NZ=Math.ceil((z1-z0)*2)+2,O=new Float32Array(NX*NZ),SR=new Uint16Array(NX*NZ).fill(65535),DR=new Float32Array(NX*NZ).fill(99);
+  for(let i=0;i<n;i++){const p=P[i],nx=p.tz,nz=-p.tx;
+    for(let d=-10;d<=10;d+=.25){const x=p.x+nx*d,z=p.z+nz*d,ci=Math.round((x-x0)*2),cj=Math.round((z-z0)*2),k=cj*NX+ci,ad=Math.abs(d);
+      let o=p.j*(1-sst((ad-4.2)/Math.max(2.6,p.j*1.5)));
+      if(p.b>0){const od=d*p.sg;if(od>0){const bb=p.b*(od<4.5?sst(od/4.5):1-sst((od-4.5)/3));if(bb>o)o=bb;}}
+      if(o>O[k])O[k]=o;if(ad<DR[k]){DR[k]=ad;SR[k]=Math.round(p.s*10);}}}
+  Object.assign(MXT,{off:O,sr:SR,P,L,x0,z0,NX,NZ});
+  /* superficie: terra sulla pista e sulle spalle, niente alberi né sassi tutto intorno */
+  for(let i=0;i<n;i+=4){const p=P[i],nx=p.tz,nz=-p.tx;for(let d=-16;d<=16;d+=1){const x=p.x+nx*d,z=p.z+nz*d,ii=Math.floor((x-TX0)/SS),jj=Math.floor((z-TZ0)/SS);if(ii<0||jj<0||ii>=SN||jj>=SN)continue;const k=jj*SN+ii;RM[k]=1;if(Math.abs(d)<=6.5)SG[k]=3;}}
+}
+function mxOff(x,z){const M=MXT;const fx=(x-M.x0)*2,fz=(z-M.z0)*2;if(fx<0||fz<0||fx>=M.NX-1||fz>=M.NZ-1)return 0;const i=fx|0,j=fz|0,u=fx-i,v=fz-j,k=j*M.NX+i,O=M.off,a=O[k],b=O[k+1],c=O[k+M.NX],d=O[k+M.NX+1];
+  if(a===0&&b===0&&c===0&&d===0)return 0;return(a*(1-u)+b*u)*(1-v)+(c*(1-u)+d*u)*v;}
+/* pendenza del rilievo (per la normale del terreno) */
+function mxGrad(x,z){const g=MXT.g;g[0]=(mxOff(x+.25,z)-mxOff(x-.25,z))*2;g[1]=(mxOff(x,z+.25)-mxOff(x,z-.25))*2;return g;}
+/* metri dal via nel punto (x,z), -1 se fuori dalla pista */
+function mxS(x,z){const M=MXT;if(!M.sr)return -1;const ci=Math.round((x-M.x0)*2),cj=Math.round((z-M.z0)*2);if(ci<0||cj<0||ci>=M.NX||cj>=M.NZ)return -1;const v=M.sr[cj*M.NX+ci];return v===65535?-1:v/10;}
+function mxAt(s){const M=MXT,n=M.P.length;return M.P[((Math.round(s/.25)%n)+n)%n];}
+function mxSpawn(){const p=mxAt(MXT.L-16);return[p.x,p.z,Math.atan2(p.tx,p.tz)];}
+/* parte visibile: striscia di terra ad alta risoluzione, cancello di partenza, paletti, balle di fieno nelle paraboliche */
+function mxScene(sc){
+  const M=MXT;if(!M.P)return;const T=THREE,P=M.P,n=P.length,st=2,NA=16,rows=Math.ceil(n/st),pos=new Float32Array(rows*(NA+1)*3),col=new Float32Array(rows*(NA+1)*3),idx=[],tc=WD.tcol;
+  for(let r=0;r<rows;r++){const p=P[(r*st)%n],nx=p.tz,nz=-p.tx,hv=hash2(r>>2,13);
+    for(let a=0;a<=NA;a++){const d=-10+20*a/NA,x=p.x+nx*d,z=p.z+nz*d,k=(r*(NA+1)+a)*3,o=mxOff(x,z);pos[k]=x;pos[k+1]=hAt(x,z)+.04;pos[k+2]=z;
+      /* terra battuta in mezzo, più chiara sulle facce dei salti; ai bordi sfuma nel colore del prato */
+      let cr=.5+hv*.05,cg=.385+hv*.04,cb=.27+hv*.03;const fr=c01(o/2)*.1;cr+=fr;cg+=fr*.8;cb+=fr*.6;if(Math.abs(d)<1.6){cr*=.92;cg*=.92;cb*=.92;}
+      const bl=sst((Math.abs(d)-6.2)/3.4);if(bl>0&&tc){const i=clamp(Math.round((x-TX0)/TS),0,TN-1),j=clamp(Math.round((z-TZ0)/TS),0,TN-1),q=(j*TN+i)*3;cr+=(tc[q]-cr)*bl;cg+=(tc[q+1]-cg)*bl;cb+=(tc[q+2]-cb)*bl;}
+      col[k]=cr;col[k+1]=cg;col[k+2]=cb;}
+    const r2=(r+1)%rows;for(let a=0;a<NA;a++){const A=r*(NA+1)+a,B=r2*(NA+1)+a;idx.push(A,B,A+1,A+1,B,B+1);}}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('color',new T.BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();
+  const mat=gfxPatch(new T.MeshLambertMaterial({vertexColors:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),'terrain');
+  const mesh=new T.Mesh(g,mat);mesh.receiveShadow=true;sc.add(mesh);
+  /* cancello di partenza con la scritta */
+  {const p=mxAt(6),nx=p.tz,nz=-p.tx,y0=hAt(p.x,p.z),grp=new T.Group(),pm=new T.MeshLambertMaterial({color:0x2a2d31}),bm=new T.MeshLambertMaterial({color:0xc8661a});
+   grp.position.set(p.x,y0,p.z);grp.rotation.y=Math.atan2(p.tx,p.tz);
+   for(const sd of[-1,1]){const po=new T.Mesh(new T.BoxGeometry(.5,6.5,.5),pm);po.position.set(sd*6.2,3.25,0);po.castShadow=true;grp.add(po);OB.list.push({x:p.x+nx*sd*6.2,z:p.z+nz*sd*6.2,r:.4});}
+   const beam=new T.Mesh(new T.BoxGeometry(13,1.3,.6),bm);beam.position.y=6.4;grp.add(beam);const lb=makeLabel('MOTOCROSS','#c8661a',12);lb.position.set(0,6.4,-.33);lb.rotation.y=Math.PI;grp.add(lb);sc.add(grp);}
+  /* paletti ai bordi (bianchi e arancioni) e balle di fieno all'esterno delle paraboliche */
+  {const pg=new T.BoxGeometry(.09,1,.09),N=Math.ceil(n*.25/9)*2+4,posts=new T.InstancedMesh(pg,new T.MeshLambertMaterial({color:0xffffff}),N),m4=new T.Matrix4(),c1=new T.Color(0xff7a1a),c2=new T.Color(0xf2f2f2);let np=0;
+   for(let i=0,c=0;i<n&&np<N-1;i+=36,c++)for(const sd of[-1,1]){const p=P[i],x=p.x+p.tz*sd*5.6,z=p.z-p.tx*sd*5.6;m4.makeTranslation(x,hAt(x,z)+.5,z);posts.setMatrixAt(np,m4);posts.setColorAt(np,c%2?c1:c2);np++;}
+   posts.count=np;sc.add(posts);
+   const hg=new T.BoxGeometry(1.25,.62,.85),hm=new T.MeshLambertMaterial({color:0xd8b45a}),HB=[];
+   for(let i=0;i<n;i+=24){const p=P[i];if(p.b<.45)continue;const sd=p.sg,x=p.x+p.tz*sd*11,z=p.z-p.tx*sd*11;HB.push([x,z,Math.atan2(p.tx,p.tz)]);}
+   const hb=new T.InstancedMesh(hg,hm,Math.max(1,HB.length)),q=new T.Quaternion(),one=new T.Vector3(1,1,1),up=new T.Vector3(0,1,0);
+   HB.forEach(([x,z,a],k)=>{q.setFromAxisAngle(up,a);m4.compose(new T.Vector3(x,hAt(x,z)+.31,z),q,one);hb.setMatrixAt(k,m4);OB.list.push({x,z,r:.65});});
+   hb.count=HB.length;hb.castShadow=true;hb.receiveShadow=true;sc.add(hb);}
+  /* cartello all'ingresso */
+  {const p=mxAt(M.L-40),x=p.x+p.tz*12,z=p.z-p.tx*12,lb=makeLabel('PISTA DA MOTOCROSS','#c8661a',10);lb.position.set(x,hAt(x,z)+3.4,z);lb.rotation.y=Math.atan2(p.tx,p.tz)+Math.PI/2;sc.add(lb);
+   const pm=new T.MeshLambertMaterial({color:0x2a2d31});for(const d of[-.4,.4]){const po=new T.Mesh(new T.BoxGeometry(.2,3.2,.2),pm);po.position.set(x+Math.cos(lb.rotation.y)*d*10,hAt(x,z)+1.6,z-Math.sin(lb.rotation.y)*d*10);sc.add(po);}}
+}
+/* mini mappa: il tracciato in marrone */
+function mxMini(g,MXf,MZf){const P=MXT.P;if(!P)return;g.strokeStyle='#c8873a';g.lineWidth=3;g.beginPath();for(let i=0;i<P.length;i+=16){const p=P[i];i?g.lineTo(MXf(p.x),MZf(p.z)):g.moveTo(MXf(p.x),MZf(p.z));}g.closePath();g.stroke();}
+/* cronometro del giro di motocross: parte passando il cancello, il giro vale se si è fatta quasi tutta la pista */
+const MXL={run:false,t0:0,best:null,prev:-1,max:0};
+function mxLap(now){
+  if(!MXT.P||WD.crash)return;const s=mxS(V.p.x,V.p.z);if(s<0){MXL.prev=-1;return;}const L=MXT.L;
+  if(MXL.prev>=0){
+    if(MXL.prev>L-40&&s<40){
+      if(MXL.run&&MXL.max>L*.85){const t=now-MXL.t0,rec=!MXL.best||t<MXL.best;if(rec)MXL.best=t;flash('Giro motocross '+fmtT(t)+(rec?' · record!':' · record '+fmtT(MXL.best)));}
+      else if(!MXL.run)flash('Motocross: via!');
+      MXL.run=true;MXL.t0=now;MXL.max=0;}
+    else if(MXL.run&&s>MXL.max&&s-MXL.max<80)MXL.max=s;}
+  MXL.prev=s;
+}
+if(window.__T){window.__T.MXT=MXT;window.__T.MXL=MXL;window.__T.MXJ=MX_J;}
+
 /* ---------- cadute in moto ----------
    Quando la moto urta forte un ostacolo, atterra male, si ribalta, scivola di traverso o chiude
    l'anteriore in piega, la guida si ferma: la moto si corica sul fianco e striscia fino a fermarsi,
@@ -5192,6 +5307,8 @@ function crashCheck(dt,inp){
   /* a terra: almeno una ruota appoggia o la scocca tocca. In volo il pilota resta in sella fino a terra */
   const gnd=V.air<.05||!!V.bodyC;
   if(CR.lastP&&CR.lastP.distanceToSquared(V.p)>36)CR.airT=0;(CR.lastP=CR.lastP||new THREE.Vector3()).copy(V.p);
+  /* normale del terreno sotto le ruote che toccano (al ciglio di un salto o tra due gobbe la normale al centro sarebbe di traverso) */
+  const ng=CR.ng||(CR.ng=new THREE.Vector3());let nw=0;ng.set(0,0,0);for(const w of V.wh)if(w.contact){nAt(w.gx,w.gz,CR.nw||(CR.nw=new THREE.Vector3()));ng.add(CR.nw);nw++;}if(nw)ng.normalize();else nAt(V.p.x,V.p.z,ng);
   let why=null;
   /* urto contro albero, palo, muro: dipende da quanto si arriva dritti */
   if((V.impOb||0)>(real?6.5:9.5))why='urto';
@@ -5200,12 +5317,12 @@ function crashCheck(dt,inp){
     if(pr>.5||rr>.55||V.impact>(real?13:17))why='atterraggio';}
   /* atterraggio da un salto o da una caduta dall'alto: conta la velocità contro il terreno appena prima di toccare
      (in discesa sulla rampa d'arrivo si atterra morbidi, in piano da molto in alto no) */
-  if(!why&&gnd&&CR.airT>.25){nAt(V.p.x,V.p.z,_n);
+  if(!why&&gnd&&CR.airT>.25){_n.copy(ng);
     /* come arriva la moto: velocità contro il pendio, muso rispetto al pendio (positivo = ruota dietro per prima), inclinazione di lato */
     const vn=-CR.vAir.dot(_n),pr=Math.asin(clamp(ez.dot(_n),-1,1)),rr=Math.asin(clamp(ex.dot(_n),-1,1)),al=Math.abs(pr)<.14&&Math.abs(rr)<.18;
     /* ruote parallele al pendio: le sospensioni lavorano tutte e due e reggono di più; di muso il colpo va tutto sulla forcella */
     const lim=(c.moto==='enduro'?11.5:9)+(real?0:4)+1.5*c01((Math.acos(clamp(_n.y,-1,1))-.1)/.2)*(1-c01((Math.abs(pr)-.08)/.15))*(1-c01((Math.abs(rr)-.1)/.15))-3*c01((-pr-.12)/.3);
-    if(pr<-.42&&vn>3.5)why='muso';
+    if(pr<(CR.airT<.6?-.7:-.52)&&vn>5)why='muso';
     else if(pr>.75&&vn>2)why='impennata';
     else if(Math.abs(rr)>.6&&vn>3)why='atterraggio';
     else if(vn>lim)why='atterraggio';
@@ -5213,8 +5330,10 @@ function crashCheck(dt,inp){
       if(CR.airT>.7){if(al&&vn<lim*.8)flash('Atterraggio perfetto!');else if(vn>lim*.72)flash('Atterraggio duro');}}}
   if(gnd)CR.airT=0;else{CR.airT=V.air;CR.vAir.copy(V.v);}
   /* moto ribaltata davvero (solo appoggiata: in aria può girare quanto vuole) */
-  nAt(V.p.x,V.p.z,_n);const slope=Math.acos(clamp(_n.y,-1,1));
-  if(!why&&gnd&&ey.dot(_n)<.5&&sp>.8)why='ribaltata';
+  _n.copy(ng);const slope=Math.acos(clamp(_n.y,-1,1));
+  /* deve restare storta per un attimo: una ruota che sfiora la faccia ripida di un salto non è una moto ribaltata */
+  if((nw>0||V.bodyC)&&ey.dot(_n)<.5&&sp>.8)CR.rollT=(CR.rollT||0)+dt;else CR.rollT=Math.max(0,(CR.rollT||0)-dt*2);
+  if(!why&&CR.rollT>.25)why='ribaltata';
   if(!why&&real&&sp>6&&gnd){
     /* la moto va di traverso: la gomma ha mollato (troppa piega, gas sullo sterrato, freno dietro in curva) */
     const beta=Math.atan2(Math.abs(vl),Math.max(.5,Math.abs(vf))),sf=SURF[surfAt(V.p.x,V.p.z)]||SURF[1],loose=!sf.a,bl=.5+(loose?.22:0)+.25*c01((slope-.25)/.5);
@@ -13312,7 +13431,7 @@ function ccCatGrid(){
   const APK=!!window.AndroidApp;
   const DECK=location.hostname==='127.0.0.1'&&location.port==='47831';
   /* Steam Deck: barra con il titolo e la versione, così si vede subito che l'aggiornamento automatico è arrivato */
-  if(DECK){const d=document.createElement('div');d.id='deckBar';d.textContent='OFFICINA MOTORI  ·  Steam Deck  ·  versione 1.24.0';
+  if(DECK){const d=document.createElement('div');d.id='deckBar';d.textContent='OFFICINA MOTORI  ·  Steam Deck  ·  versione 1.25.0';
     if(document.body)document.body.prepend(d);else addEventListener('DOMContentLoaded',()=>document.body.prepend(d));}
   if(!APK&&'serviceWorker' in navigator){
     addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').then(reg=>{
