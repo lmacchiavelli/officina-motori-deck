@@ -3172,7 +3172,9 @@ function vStep(dt,inp){
     /* dove atterrerà: la parabola viene seguita fino alla strada (ogni 8 passi) e l'auto si inclina come la strada in quel punto */
     if(!(V.airC>0)){V.airS=landSlope(V.p.x,V.p.y-P.h,V.p.z,V.v.x,V.v.y,V.v.z);V.airC=8;}V.airC--;
     const vh=Math.hypot(V.v.x,V.v.z),pitch=Math.asin(clamp(az.y,-1,1)),roll=Math.atan2(ax.y,ay.y),tp=V.airS!=null?clamp(Math.atan(V.airS),-.4,.3):vh>3?clamp(Math.atan2(V.v.y,vh)*.6,-.3,.25):pitch;
-    const kg=SKY.on?2.6:1.8,k=1-Math.exp(-(SKY.on?3.2:2.2)*dt),wx=V.w.dot(ax),wz=V.w.dot(az),tx=clamp(-(tp-pitch)*kg,-3,3),tz=clamp(-roll*kg,-3,3);
+    const kg=SKY.on?2.6:1.8,k=1-Math.exp(-(SKY.on?3.2:2.2)*dt),wx=V.w.dot(ax),wz=V.w.dot(az);
+    let ctl=0,ak=1;if(st.moto){const wh=clamp(inp.wh||0,-1,1),bk=clamp(inp.brk||0,0,1);ctl=wh*1.25+clamp(inp.thr||0,0,1)*.4-bk*.7;if(Math.abs(wh)>.05||bk>.05)ak=.3;}
+    const tx=clamp(-(tp-pitch)*kg*ak-ctl,-3.5,3.5),tz=clamp(-roll*kg,-3,3);
     V.w.addScaledVector(ax,(tx-wx)*k).addScaledVector(az,(tz-wz)*k);}
   /* scocca contro il terreno (ribaltamenti, atterraggi) */
   for(const pt of P.pts){_mw.copy(pt).applyMatrix4(_R).add(V.p);const gh=hAt(_mw.x,_mw.z);if(_mw.y>=gh)continue;V.bodyC=1;(V.bcp||(V.bcp=new THREE.Vector3())).copy(_mw);
@@ -3807,7 +3809,7 @@ function hud(dt,now){
   $('#hHill').textContent=HC.run?fmtT(now-HC.t0):fmtT(HC.best);$('#h100').textContent=fmtT(LT.r100);$('#h400').textContent=fmtT(LT.r400);$('#hVmax').textContent=nf(LT.vmax)+' km/h';
   const pad=WD.lastDev==='pad'&&GP.connected,g=glyphs();
   const ht=pad?`<b>${g.RT}</b> gas · <b>${g.LT}</b> freno e retro · <b>${g.A}</b> freno a mano · <b>${g.B}</b>/<b>${g.X}</b> marce · <b>${g.LB}</b> frizione · <b>${g.Y}</b> riavvolgi · <b>${g.RB}</b> visuale · <b>${g.MENU}</b> impostazioni`:`<b>W</b> gas · <b>S</b> freno e retro · <b>A D</b> sterzo · <b>Spazio</b> freno a mano · <b>E</b>/<b>Q</b> marce · <b>Maiusc</b> frizione · <b>R</b> riavvolgi · <b>C</b> visuale · <b>T</b> raddrizza · <b>Esc</b> impostazioni`;
-  const ht2=WD.car&&WD.car.moto?ht.replace(pad?`<b>${g.LB}</b> frizione`:'<b>Maiusc</b> frizione',pad?`<b>${g.LB}</b> frizione · <b>levetta sinistra giù</b> impenna, <b>su</b> in avanti per bilanciare`:'<b>Maiusc</b> frizione · <b>X</b> impenna · <b>Z</b> in avanti per bilanciare').replace('freno e retro','freno (da ferma: indietro a piedi)').replace('freno a mano','freno dietro').replace(' · <b>T</b> raddrizza',' · <b>T</b> rialza la moto'):ht;
+  const ht2=WD.car&&WD.car.moto?ht.replace(pad?`<b>${g.LB}</b> frizione`:'<b>Maiusc</b> frizione',pad?`<b>${g.LB}</b> frizione · <b>levetta sinistra giù</b> impenna, <b>su</b> in avanti per bilanciare`:'<b>Maiusc</b> frizione · <b>X</b> impenna · <b>Z</b> in avanti per bilanciare · in volo <b>X</b>/<b>Z</b> alzano e abbassano il muso').replace('freno e retro','freno (da ferma: indietro a piedi)').replace('freno a mano','freno dietro').replace(' · <b>T</b> raddrizza',' · <b>T</b> rialza la moto'):ht;
   if(WD.helpHtml!==ht2){$('#hHelp').innerHTML=ht2;WD.helpHtml=ht2;}
   const M=WD.mini;M.g.clearRect(0,0,200,200);M.g.drawImage(M.base,0,0);const mx=M.MX(V.p.x),mz=M.MZ(V.p.z),hl=Math.hypot(EZ.x,EZ.z)||1,fx=EZ.x/hl,fz=EZ.z/hl;
   M.g.fillStyle='#ff4a35';M.g.strokeStyle='#111';M.g.lineWidth=2;M.g.beginPath();M.g.moveTo(mx+fx*8,mz+fz*8);M.g.lineTo(mx-fx*5+fz*5,mz-fz*5-fx*5);M.g.lineTo(mx-fx*5-fz*5,mz-fz*5+fx*5);M.g.closePath();M.g.fill();M.g.stroke();
@@ -4438,6 +4440,7 @@ function buildMoto(c,s,opt){
       forkLow.position.y=cF/Math.cos(rake);swing.rotation.x=Math.asin(clamp(cR/armL,-.4,.4));
       /* impennata: l'angolo lo calcola la dinamica (spinta, peso, pilota che tira); qui si vede soltanto */
       st.wl=res.whA||0;pit.rotation.x=-st.wl;st.pull=res.pull||0;
+      st.ld=Math.max((st.ld||0)*Math.exp(-dt*4.5),res.land||0);res.land=0;
       if(st.wl>.005)forkLow.position.y=Math.min(forkLow.position.y,-.07*clamp(st.wl/.08,0,1)/Math.cos(rake));
       rider.pose(st);
     }};
@@ -4592,7 +4595,7 @@ function motoRider(K,D,M,P){
   return{g,head,headY:hc[1],headZ:hc[2],rag,
     pose(st){
       /* fuori dalla sella verso l'interno della curva, testa più dritta della moto */
-      const lk=clamp(st.lean/.8,-1,1),ho=(kind==='sport'?.11:kind==='naked'?.06:.02)*lk;g.position.x=ho;g.position.z=-.075*(st.pull||0);g.position.y=.015*(st.pull||0);g.rotation.z=-st.lean*(kind==='sport'?.1:.04);g.updateMatrix();iv.copy(g.matrix).invert();
+      const lk=clamp(st.lean/.8,-1,1),ho=(kind==='sport'?.11:kind==='naked'?.06:.02)*lk;g.position.x=ho;g.position.z=-.075*(st.pull||0)-.035*(st.ld||0);g.position.y=.015*(st.pull||0)-.11*(st.ld||0);g.rotation.z=-st.lean*(kind==='sport'?.1:.04);g.updateMatrix();iv.copy(g.matrix).invert();
       head.rotation.z=st.lean*.4;head.rotation.y=st.lean*.28;
       const gpL=gripB(1),gpR=gripB(-1);bz.subVectors(gpL,gpR).transformDirection(iv);
       for(const a of A){const gv=a.sd>0?gpL:gpR,gp=toG(gv.x,gv.y,gv.z),d=[gp[0]-a.S[0],gp[1]-a.S[1],gp[2]-a.S[2]],dl=Math.hypot(d[0],d[1],d[2])||1,w=[gp[0]-d[0]/dl*.065,gp[1]-d[1]/dl*.065,gp[2]-d[2]/dl*.065];
@@ -5197,7 +5200,17 @@ function crashCheck(dt,inp){
     if(pr>.5||rr>.55||V.impact>(real?13:17))why='atterraggio';}
   /* atterraggio da un salto o da una caduta dall'alto: conta la velocità contro il terreno appena prima di toccare
      (in discesa sulla rampa d'arrivo si atterra morbidi, in piano da molto in alto no) */
-  if(!why&&gnd&&CR.airT>.25){nAt(V.p.x,V.p.z,_n);const vn=-CR.vAir.dot(_n),lim=(c.moto==='enduro'?11.5:9)+(real?0:4);if(vn>lim)why='atterraggio';}
+  if(!why&&gnd&&CR.airT>.25){nAt(V.p.x,V.p.z,_n);
+    /* come arriva la moto: velocità contro il pendio, muso rispetto al pendio (positivo = ruota dietro per prima), inclinazione di lato */
+    const vn=-CR.vAir.dot(_n),pr=Math.asin(clamp(ez.dot(_n),-1,1)),rr=Math.asin(clamp(ex.dot(_n),-1,1)),al=Math.abs(pr)<.14&&Math.abs(rr)<.18;
+    /* ruote parallele al pendio: le sospensioni lavorano tutte e due e reggono di più; di muso il colpo va tutto sulla forcella */
+    const lim=(c.moto==='enduro'?11.5:9)+(real?0:4)+1.5*c01((Math.acos(clamp(_n.y,-1,1))-.1)/.2)*(1-c01((Math.abs(pr)-.08)/.15))*(1-c01((Math.abs(rr)-.1)/.15))-3*c01((-pr-.12)/.3);
+    if(pr<-.42&&vn>3.5)why='muso';
+    else if(pr>.75&&vn>2)why='impennata';
+    else if(Math.abs(rr)>.6&&vn>3)why='atterraggio';
+    else if(vn>lim)why='atterraggio';
+    if(!why){c.land=Math.max(c.land||0,Math.min(1,vn/lim));if(vn>3.5&&AE.impact)AE.impact(Math.min(9,vn*.8));
+      if(CR.airT>.7){if(al&&vn<lim*.8)flash('Atterraggio perfetto!');else if(vn>lim*.72)flash('Atterraggio duro');}}}
   if(gnd)CR.airT=0;else{CR.airT=V.air;CR.vAir.copy(V.v);}
   /* moto ribaltata davvero (solo appoggiata: in aria può girare quanto vuole) */
   nAt(V.p.x,V.p.z,_n);const slope=Math.acos(clamp(_n.y,-1,1));
@@ -5248,7 +5261,7 @@ function crashStart(why){
   V.wh.forEach(w=>{w.contact=false;w.slip=0;w.kap=0;w.alp=0;});
   try{AE.impact(Math.min(14,4+sp*.4));}catch(e){}
   if(typeof rumble==='function')rumble(1,1,450);
-  flash({impennata:'Caduta: impennata troppo alta',urto:'Caduta: urto!',atterraggio:'Caduta: atterraggio sbagliato',ribaltata:'Caduta: moto ribaltata',scivolata:'Caduta: la gomma ha perso aderenza',anteriore:'Caduta: anteriore bloccata in piega'}[why]||'Caduta!');
+  flash({impennata:'Caduta: impennata troppo alta',urto:'Caduta: urto!',atterraggio:'Caduta: atterraggio sbagliato',muso:'Caduta: atterrato di muso',ribaltata:'Caduta: moto ribaltata',scivolata:'Caduta: la gomma ha perso aderenza',anteriore:'Caduta: anteriore bloccata in piega'}[why]||'Caduta!');
 }
 /* manichino: integrazione di Verlet con gravità, attrito col terreno, vincoli e ostacoli */
 function ragStep(R,dt){
@@ -13299,7 +13312,7 @@ function ccCatGrid(){
   const APK=!!window.AndroidApp;
   const DECK=location.hostname==='127.0.0.1'&&location.port==='47831';
   /* Steam Deck: barra con il titolo e la versione, così si vede subito che l'aggiornamento automatico è arrivato */
-  if(DECK){const d=document.createElement('div');d.id='deckBar';d.textContent='OFFICINA MOTORI  ·  Steam Deck  ·  versione 1.23.0';
+  if(DECK){const d=document.createElement('div');d.id='deckBar';d.textContent='OFFICINA MOTORI  ·  Steam Deck  ·  versione 1.24.0';
     if(document.body)document.body.prepend(d);else addEventListener('DOMContentLoaded',()=>document.body.prepend(d));}
   if(!APK&&'serviceWorker' in navigator){
     addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').then(reg=>{
