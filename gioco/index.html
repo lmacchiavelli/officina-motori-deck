@@ -2528,11 +2528,11 @@ function skyMini(mg,MX,MZ,MS){
 
 /* ================= MONDO 3D ================= */
 /* ---------- impostazioni (si aprono con Esc) ---------- */
-const SET_DEF={gear:'auto',abs:true,tcs:true,stm:true,steer:'assist',device:'auto',glyph:'auto',padSwap:'auto',padMap:null,dead:.12,sens:1,vib:true,quality:'media',res:'native',fov:68,particles:true,fps:false,fpsCap:'auto',cadute:'reali',vol:.8,volEng:.9,volFx:.8,volWind:.6,tsteer:'drag',tgas:'tasto',autoQ:true};
+const SET_DEF={gear:'auto',abs:true,tcs:true,stm:true,steer:'assist',device:'auto',glyph:'auto',padSwap:'auto',padMap:null,dead:.12,sens:1,vib:true,quality:'media',res:'native',fov:68,particles:true,fps:false,fpsCap:'auto',upscale:'auto',gpu:'gl',cadute:'reali',vol:.8,volEng:.9,volFx:.8,volWind:.6,tsteer:'drag',tgas:'tasto',autoQ:true};
 const SET=Object.assign({},SET_DEF);
 try{const o=JSON.parse(localStorage.getItem('officina-set')||'{}');for(const k in SET_DEF)if(o&&typeof o[k]===typeof SET_DEF[k])SET[k]=o[k];}catch(e){}
 const saveSet=()=>{try{localStorage.setItem('officina-set',JSON.stringify(SET));}catch(e){}};
-const QP={bassa:{aa:false,shadow:0,trees:.35,view:900,env:false,pr:1,part:.4,skid:300,sh:0},media:{aa:true,shadow:1024,soft:false,trees:.65,view:1500,env:true,pr:1.5,part:.7,skid:800,sh:42},alta:{aa:true,shadow:2048,soft:true,trees:1,view:2200,env:true,pr:2,part:1,skid:1400,sh:56},ultra:{aa:true,shadow:4096,soft:true,trees:1,view:3000,env:true,pr:2.5,part:1,skid:1400,sh:72}};
+const QP={bassa:{aa:false,shadow:0,trees:.35,view:900,env:false,pr:1,part:.4,skid:300,sh:0},media:{aa:true,shadow:1024,soft:false,trees:.65,view:1500,env:true,pr:1.5,part:.7,skid:800,sh:42},alta:{aa:true,shadow:2048,soft:false,trees:1,view:2200,env:true,pr:2,part:1,skid:1400,sh:56},ultra:{aa:true,shadow:4096,soft:true,trees:1,view:3000,env:true,pr:2.5,part:1,skid:1400,sh:72}};
 
 /* ---------- terreno ---------- */
 const MT={x:820,z:1180,r:430,h:430},TRS={x:520,z:700},LAKE={x:-330,z:640,r:95,lvl:-1.2},ROCKG={x:610,z:560,r:85},DIRT={x:40,z:660,r:150},DRAG={x:-430,z0:-330,z1:430,hw:9};
@@ -2735,6 +2735,8 @@ function makeRenderer(aa){
   if(WD.r){WD.r.dispose();const nc=cv.cloneNode(false);cv.replaceWith(nc);cv=nc;bindCanvas(cv);}
   const r=new T.WebGLRenderer({canvas:cv,antialias:aa,powerPreference:'high-performance'});
   r.shadowMap.enabled=true;WD.r=r;WD.aa=aa;
+  if(GFX.gpu0===undefined)GFX.gpu0=SET.gpu||'gl';
+  try{const gl=r.getContext(),ex=gl.getExtension('WEBGL_debug_renderer_info');GFX.gpu=ex?String(gl.getParameter(ex.UNMASKED_RENDERER_WEBGL)):'';GFX.vk=/vulkan/i.test(GFX.gpu);}catch(e){GFX.vk=false;}
   WD.envTex=makeEnv(r,'sky');
   if(WD.sc)WD.sc.environment=QP[SET.quality].env?WD.envTex:null;
 }
@@ -2940,6 +2942,7 @@ function initWorld(){
   grassInit(sc);
   WD.ready=true;
   applyGfx();
+  try{WD.r.compile(sc,WD.cam);}catch(e){}
 }
 
 /* ---------- effetti: polvere, fumo, segni di frenata ---------- */
@@ -3596,6 +3599,8 @@ const MOPT={
   {k:'quality',l:'Qualità grafica',o:[['bassa','Bassa'],['media','Media'],['alta','Alta'],['ultra','Ultra']],h:'Bassa: niente ombre, meno alberi e visuale corta. Ultra: ombre 4096, tutti gli alberi e visuale lunga.'},
   {k:'autoQ',l:'Grafica automatica sul telefono',o:[[true,'Attiva'],[false,'Spenta']],h:'Se sul telefono il gioco scatta, abbassa la qualità da solo una volta.'},
   {k:'res',l:'Risoluzione',o:[['native','Nativa'],['1440','1440p'],['1080','1080p'],['900','900p'],['720','720p'],['540','540p']]},
+  {k:'upscale',l:'Super risoluzione',o:[['off','Spenta'],['auto','Automatica'],['qualita','Qualità'],['bilanciato','Bilanciata'],['prestazioni','Prestazioni']],h:'Disegna il mondo a risoluzione più bassa e lo ricostruisce nitido (come AMD FSR). Automatica: scende solo quando gli FPS non bastano. Prestazioni: metà risoluzione, il massimo degli FPS.'},
+  ...(location.hostname==='127.0.0.1'&&location.port==='47831'?[{k:'gpu',l:'Motore grafico (Steam Deck)',o:[['gl','OpenGL'],['vulkan','Vulkan (prova)']],h:'Vulkan può dare più FPS. Vale dalla prossima apertura del gioco. Se con Vulkan il gioco non parte, alla volta dopo torna da solo a OpenGL.'}]:[]),
   {k:'fov',l:'Campo visivo',t:'r',min:55,max:95,st:1,u:'°'},
   {k:'particles',l:'Polvere e fumo',o:[[true,'Sì'],[false,'No']]},
   {k:'fpsCap',l:'Limite FPS',o:[['30','30'],['60','60'],['auto','Automatico'],['max','Sbloccati']],h:'Automatico: decide lo schermo. Sbloccati: il gioco va al massimo che può (sul telefono fino a 120 Hz se lo schermo li ha, sulla Steam Deck senza limite). Più FPS vuol dire più batteria consumata.'},
@@ -3630,7 +3635,7 @@ function toggleMenu(){
   if(!WD.open)return;if(WD.paused){CAL.on=false;PT.on=false;}WD.paused=!WD.paused;$('#menu').hidden=!WD.paused;
   if(WD.paused){for(const k in KEYS)KEYS[k]=false;KS.thr=KS.brk=0;MF=0;renderMenu();}else $('#wcv').focus();
 }
-function setOpt(k,v){SET[k]=v;if(k==='quality')AQ.done=true;saveSet();if(k==='fpsCap')applyFps(true);if(['quality','res','particles','fps','fov'].includes(k))applyGfx();if(k.startsWith('vol'))AE.vol();}
+function setOpt(k,v){SET[k]=v;if(k==='quality')AQ.done=true;saveSet();if(k==='fpsCap')applyFps(true);if(['quality','res','particles','fps','fov','upscale'].includes(k))applyGfx();if(k==='gpu')deckOpts(true);if(k.startsWith('vol'))AE.vol();}
 $('#menu').addEventListener('click',e=>{
   const t=e.target.closest('[data-mt]');if(t){MTAB=t.dataset.mt;MF=0;renderMenu();return;}
   const o=e.target.closest('button[data-mk]');if(o){setOpt(o.dataset.mk,optVal(o.dataset.mv));renderMenu();return;}
@@ -3806,7 +3811,7 @@ function hud(dt,now){
   if(WD.helpHtml!==ht2){$('#hHelp').innerHTML=ht2;WD.helpHtml=ht2;}
   const M=WD.mini;M.g.clearRect(0,0,200,200);M.g.drawImage(M.base,0,0);const mx=M.MX(V.p.x),mz=M.MZ(V.p.z),hl=Math.hypot(EZ.x,EZ.z)||1,fx=EZ.x/hl,fz=EZ.z/hl;
   M.g.fillStyle='#ff4a35';M.g.strokeStyle='#111';M.g.lineWidth=2;M.g.beginPath();M.g.moveTo(mx+fx*8,mz+fz*8);M.g.lineTo(mx-fx*5+fz*5,mz-fz*5-fx*5);M.g.lineTo(mx-fx*5-fz*5,mz-fz*5+fx*5);M.g.closePath();M.g.fill();M.g.stroke();
-  if(SET.fps)$('#fps').textContent=Math.round(WD.fps)+' FPS';
+  if(SET.fps)$('#fps').textContent=Math.round(WD.fps)+' FPS'+(PP.ok&&PP.ups&&PP.s<.995?' · '+Math.round(PP.s*100)+'%':'')+(GFX.vk?' · Vulkan':'');
   {let mt=0;for(const w of V.wh)mt=Math.max(mt,w.tt??85);if(mt>128&&!WD.hotT){WD.hotT=1;flash('Gomme surriscaldate: tengono meno');}else if(mt<105)WD.hotT=0;}
   if(EY.y<.3&&V.v.length()<2){V.flipT+=.07;if(V.flipT>2&&V.flipT<2.1)flash(pad?`Auto ribaltata: ${g.Y} riavvolgi, ${g.VIEW} raddrizza`:'Auto ribaltata: R riavvolgi, T raddrizza');}else V.flipT=0;
 }
@@ -3830,6 +3835,7 @@ function worldFrame(dt,now){
   if(WD.chunks){const q=SET.quality,d1=q==='bassa'?380:q==='media'?560:q==='alta'?800:1100,d2=d1*2.3;for(const c of WD.chunks){const d=Math.max(Math.abs(cp.x-c.x),Math.abs(cp.z-c.z))-200,l=d<d1?0:d<d2?1:2;if(l!==c.cur){if(c.cur>=0)c.l[c.cur].visible=false;c.l[l].visible=true;c.cur=l;}}}if(WD.clouds){const C=WD.clouds;C.m.position.set(cp.x,WD.cloudY||650,cp.z);C.tex.offset.set((cp.x+WD.t*5)/C.TILE,-(cp.z+WD.t*2)/C.TILE);}WD.sunSpr.position.copy(cp).addScaledVector(WD.sunDir,1800);
   WD.sun.position.set(V.p.x+WD.sunDir.x*200,V.p.y+WD.sunDir.y*200,V.p.z+WD.sunDir.z*200);WD.sun.target.position.copy(V.p);
   gfxFrame(dt);
+  if(DECK&&!WD.gpuOk&&WD.t>1.5){WD.gpuOk=1;if(SET.gpu==='vulkan'&&GFX.gpu0==='vulkan'&&!GFX.vk){SET.gpu='gl';saveSet();flash('Vulkan non è partito: il gioco usa OpenGL');}deckOpts(false,{gpuok:1});}
 }
 
 /* ---------- ciclo di disegno e avvio ---------- */
@@ -3837,10 +3843,15 @@ function worldFrame(dt,now){
    Sbloccati chiede allo schermo del telefono la frequenza più alta (app Android) e sulla Steam Deck
    toglie il limite del browser dalla prossima apertura (lo legge il lanciatore) */
 const FPSL={min:0,next:0},DECK=location.hostname==='127.0.0.1'&&location.port==='47831';
+/* Steam Deck: il lanciatore legge queste opzioni alla prossima apertura */
+function deckOpts(user,extra){
+  if(!DECK)return;try{fetch('/opzioni',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({fps:SET.fpsCap||'auto',gpu:SET.gpu||'gl'},extra||{}))}).catch(()=>{});}catch(e){}
+  if(user)flash(SET.gpu==='vulkan'?'Vulkan: vale dalla prossima apertura del gioco':'OpenGL: vale dalla prossima apertura del gioco');
+}
 function applyFps(user){
   const c=SET.fpsCap||'auto';FPSL.min=c==='30'?1000/30:c==='60'?1000/60:0;FPSL.next=0;
   if(window.AndroidApp&&AndroidApp.frequenza){try{AndroidApp.frequenza(c==='max'?0:c==='auto'?-1:60);}catch(e){}}
-  if(DECK){try{fetch('/opzioni',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fps:c})}).catch(()=>{});}catch(e){}
+  if(DECK){deckOpts(false);
     if(user&&(c==='max'||c==='auto'))flash(c==='max'?'FPS sbloccati: sulla Steam Deck valgono dalla prossima apertura del gioco':'Sulla Steam Deck vale dalla prossima apertura del gioco');}
 }
 let last=performance.now();
@@ -5016,7 +5027,7 @@ function grassInit(sc){
     transformed.y*=1.-.85*under;
     float t2=gTip*gTip;transformed.xz+=o*t2;transformed.y-=dot(o,o)*t2*.6; }`);
     sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n  normal=normalize(vNormal);');};
-  const N=G*G*K,mesh=new T.InstancedMesh(g,m,N);mesh.frustumCulled=false;mesh.receiveShadow=lv>=2;
+  const N=G*G*K,mesh=new T.InstancedMesh(g,m,N);mesh.frustumCulled=false;mesh.receiveShadow=lv>=3;
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);mesh.setColorAt(0,new T.Color(1,1,1));mesh.instanceColor.setUsage(T.DynamicDrawUsage);
   const z0=new T.Matrix4().makeScale(0,0,0);for(let i=0;i<N;i++)mesh.setMatrixAt(i,z0);
   sc.add(mesh);GFX.grass={mesh,C,G,K,R,slot:new Int32Array(G*G*2).fill(-99999),cx:null,cz:null,m4:new T.Matrix4(),col:new T.Color(),n:new T.Vector3()};
@@ -5058,50 +5069,91 @@ void main(){vec3 d=normalize(vD);float y=d.y;
   gl_FragColor=vec4(c,1.);}`});
 }
 
-/* ---------- post-processing: bagliore (bloom), colore da film, vignettatura, sfocatura da velocità ---------- */
-const PP={ok:false};
-function ppDispose(){if(!PP.ok)return;PP.rt.dispose();for(const l of PP.b){l[0].dispose();l[1].dispose();}for(const k of['mB','mL','mF'])PP[k].dispose();PP.ok=false;}
+/* ---------- post-processing: bagliore (bloom), colore da film, vignettatura, sfocatura da velocità ----------
+   Super risoluzione: il mondo si disegna in una parte del bersaglio (scala PP.s) e il passaggio finale lo ricostruisce
+   a piena risoluzione con un filtro bicubico e una nitidezza adattiva al contrasto (lo stesso principio di AMD FSR/CAS). */
+const PP={ok:false,s:1,ups:false,tm:0,dn:0};
+const UPS={off:0,auto:.5,qualita:.77,bilanciato:.67,prestazioni:.5};
+function ppDispose(){if(!PP.ok)return;PP.rt.dispose();for(const l of PP.b||[]){l[0].dispose();l[1].dispose();}for(const k of['mB','mL','mF'])PP[k]&&PP[k].dispose();PP.ok=false;}
 function ppSetup(){
-  ppDispose();const r=WD.r,lv=GFX.lv;if(lv<1||!r||!r.capabilities.isWebGL2)return;
-  const T=THREE,sz=r.getDrawingBufferSize(new T.Vector2()),W=sz.x,H=sz.y,q=QP[SET.quality];
+  ppDispose();const r=WD.r,lv=GFX.lv,up=SET.upscale||'auto';PP.ups=up!=='off';
+  if((lv<1&&!PP.ups)||!r||!r.capabilities.isWebGL2)return;
+  const T=THREE,sz=r.getDrawingBufferSize(new T.Vector2()),W=sz.x,H=sz.y,q=QP[SET.quality],bl=lv>=1;
+  PP.W=W;PP.H=H;if(up!=='auto')PP.s=PP.ups?UPS[up]:1;else PP.s=Math.max(.5,Math.min(1,PP.s||1));
   PP.rt=new T.WebGLRenderTarget(W,H,{samples:q.aa?(lv>=2?4:2):0});
-  PP.b=[];const L=lv>=2?3:2;for(let i=0;i<L;i++){const w=Math.max(2,W>>(i+1)),h=Math.max(2,H>>(i+1));PP.b.push([new T.WebGLRenderTarget(w,h,{depthBuffer:false}),new T.WebGLRenderTarget(w,h,{depthBuffer:false})]);}
+  PP.b=[];const L=bl?(lv>=2?3:2):0;for(let i=0;i<L;i++){const w=Math.max(2,W>>(i+1)),h=Math.max(2,H>>(i+1));PP.b.push([new T.WebGLRenderTarget(w,h,{depthBuffer:false}),new T.WebGLRenderTarget(w,h,{depthBuffer:false})]);}
   if(!PP.sc){PP.cam=new T.OrthographicCamera(-1,1,1,-1,0,1);PP.sc=new T.Scene();PP.quad=new T.Mesh(new T.PlaneGeometry(2,2));PP.quad.frustumCulled=false;PP.sc.add(PP.quad);}
   const VS='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',sm=(u,fs)=>new T.ShaderMaterial({uniforms:u,vertexShader:VS,fragmentShader:fs,depthTest:false,depthWrite:false});
-  PP.mB=sm({tD:{value:null},th:{value:.8},px:{value:new T.Vector2()}},`uniform sampler2D tD;uniform float th;uniform vec2 px;varying vec2 vUv;
-void main(){vec3 c=(texture2D(tD,vUv+vec2(-px.x,-px.y)).rgb+texture2D(tD,vUv+vec2(px.x,-px.y)).rgb+texture2D(tD,vUv+vec2(-px.x,px.y)).rgb+texture2D(tD,vUv+px).rgb)*.25;
+  if(bl){
+  PP.mB=sm({tD:{value:null},th:{value:.8},px:{value:new T.Vector2()},uvS:{value:new T.Vector2(1,1)}},`uniform sampler2D tD;uniform float th;uniform vec2 px,uvS;varying vec2 vUv;
+void main(){vec2 u=vUv*uvS;vec3 c=(texture2D(tD,u+vec2(-px.x,-px.y)).rgb+texture2D(tD,u+vec2(px.x,-px.y)).rgb+texture2D(tD,u+vec2(-px.x,px.y)).rgb+texture2D(tD,u+px).rgb)*.25;
   float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(th,th+.16,l),1.);}`);
   PP.mL=sm({tD:{value:null},dir:{value:new T.Vector2()}},`uniform sampler2D tD;uniform vec2 dir;varying vec2 vUv;
 void main(){vec2 o1=dir*1.3846153846,o2=dir*3.2307692308;vec3 c=texture2D(tD,vUv).rgb*.227027;
-  c+=(texture2D(tD,vUv+o1).rgb+texture2D(tD,vUv-o1).rgb)*.3162162;c+=(texture2D(tD,vUv+o2).rgb+texture2D(tD,vUv-o2).rgb)*.0702703;gl_FragColor=vec4(c,1.);}`);
-  PP.mF=sm({tD:{value:null},b0:{value:null},b1:{value:null},b2:{value:null},bs:{value:lv>=2?.42:.3},spd:{value:0},vig:{value:.24},hit:{value:0},res:{value:new T.Vector2(W,H)},tm:GFX.t},
-`uniform sampler2D tD,b0,b1,b2;uniform float bs,spd,vig,hit,tm;uniform vec2 res;varying vec2 vUv;
-void main(){vec2 uv=vUv;vec3 c=texture2D(tD,uv).rgb;
-  if(spd>.001){vec2 d=uv-.5;float k=spd*smoothstep(.15,.75,length(d))*.016;vec3 a=c;for(int i=1;i<6;i++)a+=texture2D(tD,uv-d*k*float(i)).rgb;c=a/6.;}
-  vec3 bl=texture2D(b0,uv).rgb*.5+texture2D(b1,uv).rgb*.32${L>2?'+texture2D(b2,uv).rgb*.18':''};
-  c+=bl*bs;
+  c+=(texture2D(tD,vUv+o1).rgb+texture2D(tD,vUv-o1).rgb)*.3162162;c+=(texture2D(tD,vUv+o2).rgb+texture2D(tD,vUv-o2).rgb)*.0702703;gl_FragColor=vec4(c,1.);}`);}
+  const D=(bl?'#define BLOOM\n':'')+(L>2?'#define B3\n':'')+(PP.ups?'#define UPS\n':'');
+  PP.mF=sm({tD:{value:null},b0:{value:null},b1:{value:null},b2:{value:null},bs:{value:lv>=2?.42:.3},spd:{value:0},vig:{value:.24},hit:{value:0},res:{value:new T.Vector2(W,H)},tm:GFX.t,
+    uvS:{value:new T.Vector2(1,1)},tsz:{value:new T.Vector2(W,H)},shp:{value:.5}},D+`uniform sampler2D tD,b0,b1,b2;uniform float bs,spd,vig,hit,tm,shp;uniform vec2 res,uvS,tsz;varying vec2 vUv;
+vec2 cl(vec2 u){return clamp(u,.5/tsz,uvS-.5/tsz);}
+#ifdef UPS
+/* bicubico Catmull-Rom in 9 letture (sfrutta il filtro bilineare) */
+vec3 cr(vec2 uv){vec2 sp=uv*tsz,t1=floor(sp-.5)+.5,f=sp-t1,w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f),w12=w1+w2;
+  vec2 p0=cl((t1-1.)/tsz),p3=cl((t1+2.)/tsz),p12=cl((t1+w2/w12)/tsz);
+  vec3 r=texture2D(tD,vec2(p0.x,p0.y)).rgb*w0.x*w0.y+texture2D(tD,vec2(p12.x,p0.y)).rgb*w12.x*w0.y+texture2D(tD,vec2(p3.x,p0.y)).rgb*w3.x*w0.y
+        +texture2D(tD,vec2(p0.x,p12.y)).rgb*w0.x*w12.y+texture2D(tD,vec2(p12.x,p12.y)).rgb*w12.x*w12.y+texture2D(tD,vec2(p3.x,p12.y)).rgb*w3.x*w12.y
+        +texture2D(tD,vec2(p0.x,p3.y)).rgb*w0.x*w3.y+texture2D(tD,vec2(p12.x,p3.y)).rgb*w12.x*w3.y+texture2D(tD,vec2(p3.x,p3.y)).rgb*w3.x*w3.y;
+  return max(r,0.);}
+/* nitidezza adattiva al contrasto (CAS): rinforza i dettagli senza aloni */
+vec3 src(vec2 uv){vec3 c=cr(uv);vec2 d=1./tsz;
+  vec3 n=texture2D(tD,cl(uv+vec2(0.,-d.y))).rgb,s=texture2D(tD,cl(uv+vec2(0.,d.y))).rgb,e=texture2D(tD,cl(uv+vec2(d.x,0.))).rgb,w=texture2D(tD,cl(uv+vec2(-d.x,0.))).rgb;
+  vec3 mn=min(c,min(min(n,s),min(e,w))),mx=max(c,max(max(n,s),max(e,w)));
+  vec3 a=sqrt(clamp(min(mn,1.-mx)/max(mx,vec3(1e-4)),0.,1.));vec3 wg=a*(-1./mix(8.,5.,shp));
+  return clamp((c+(n+s+e+w)*wg)/(1.+4.*wg),0.,1.);}
+#else
+vec3 src(vec2 uv){return texture2D(tD,uv).rgb;}
+#endif
+void main(){vec2 uv=vUv*uvS;vec3 c=src(uv);
+  if(spd>.001){vec2 d=vUv-.5;float k=spd*smoothstep(.15,.75,length(d))*.016;vec3 a=c;for(int i=1;i<6;i++)a+=texture2D(tD,cl((vUv-d*k*float(i))*uvS)).rgb;c=a/6.;}
+#ifdef BLOOM
+  vec3 bl=texture2D(b0,vUv).rgb*.5+texture2D(b1,vUv).rgb*.32
+#ifdef B3
+    +texture2D(b2,vUv).rgb*.18
+#endif
+  ;c+=bl*bs;
   vec3 x=max(c-.82,0.);c=min(c,.82)+.18*(1.-exp(-x/.18));
   float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,1.09);c=(c-.5)*1.05+.5;
   c+=vec3(.012,.005,-.008)*smoothstep(.5,1.,l)+vec3(-.006,0.,.01)*(1.-smoothstep(0.,.35,l));
-  c*=mix(1.-vig,1.,smoothstep(.98,.32,length((uv-.5)*vec2(1.,.82))));
+  c*=mix(1.-vig,1.,smoothstep(.98,.32,length((vUv-.5)*vec2(1.,.82))));
   c=mix(c,vec3(1.,.96,.9),hit);
-  c+=(fract(sin(dot(uv*res+tm*61.,vec2(12.9898,78.233)))*43758.5453)-.5)/255.;
+#endif
+  c+=(fract(sin(dot(vUv*res+tm*61.,vec2(12.9898,78.233)))*43758.5453)-.5)/255.;
   gl_FragColor=vec4(clamp(c,0.,1.),1.);}`);
-  PP.L=L;PP.ok=true;
+  PP.L=L;PP.bl=bl;PP.ok=true;PP.tm=0;PP.dn=0;
 }
 function ppPass(m,tgt){PP.quad.material=m;WD.r.setRenderTarget(tgt);WD.r.render(PP.sc,PP.cam);}
-/* disegna la scena: diretta se il post-processing è spento, altrimenti passa da bloom e colore */
+/* risoluzione dinamica (Automatica): se gli FPS stanno sotto l'obiettivo la scala scende, se c'è margine risale piano */
+function ppScale(dt){
+  if(!PP.ok||!PP.ups||(SET.upscale||'auto')!=='auto'||WD.paused||!(dt>0))return;
+  const cap=SET.fpsCap,tg=cap==='30'?30:cap==='max'?100:60,f=WD.fps;PP.tm+=dt;PP.dn=Math.max(0,PP.dn-dt);
+  if(PP.tm<.5)return;PP.tm=0;
+  if(f<tg*.9&&PP.s>.5){PP.s=Math.max(.5,PP.s-(f<tg*.7?.1:.05));PP.dn=4;}
+  else if(f>tg*.97&&PP.s<1&&PP.dn<=0){PP.s=Math.min(1,PP.s+.03);PP.dn=1.5;}
+}
+/* disegna la scena: diretta se il post-processing è spento, altrimenti passa da super risoluzione, bloom e colore */
 function gfxRender(dt){
   const r=WD.r;
   if(!PP.ok){r.render(WD.sc,WD.cam);return;}
+  const W=PP.W,H=PP.H,s=PP.ups?PP.s:1,w=Math.max(16,Math.round(W*s)),h=Math.max(16,Math.round(H*s)),us=w/W,vs=h/H;
+  PP.rt.viewport.set(0,0,w,h);PP.rt.scissor.set(0,0,w,h);PP.rt.scissorTest=true;
   r.setRenderTarget(PP.rt);r.render(WD.sc,WD.cam);
-  const b=PP.b,mB=PP.mB,mL=PP.mL;
-  mB.uniforms.tD.value=PP.rt.texture;mB.uniforms.px.value.set(.5/PP.rt.width,.5/PP.rt.height);ppPass(mB,b[0][0]);
-  for(let i=0;i<b.length;i++){const w=b[i][0].width,h=b[i][0].height;
-    if(i>0){mL.uniforms.tD.value=b[i-1][0].texture;mL.uniforms.dir.value.set(0,0);ppPass(mL,b[i][0]);}
-    mL.uniforms.tD.value=b[i][0].texture;mL.uniforms.dir.value.set(1/w,0);ppPass(mL,b[i][1]);
-    mL.uniforms.tD.value=b[i][1].texture;mL.uniforms.dir.value.set(0,1/h);ppPass(mL,b[i][0]);}
-  const u=PP.mF.uniforms;u.tD.value=PP.rt.texture;u.b0.value=b[0][0].texture;u.b1.value=b[1][0].texture;u.b2.value=b[Math.min(2,b.length-1)][0].texture;
+  const u=PP.mF.uniforms;u.tD.value=PP.rt.texture;u.uvS.value.set(us,vs);u.shp.value=s<.99?.45+.3*(1-s):.3;
+  if(PP.bl){const b=PP.b,mB=PP.mB,mL=PP.mL;
+    mB.uniforms.tD.value=PP.rt.texture;mB.uniforms.uvS.value.set(us,vs);mB.uniforms.px.value.set(.5/W,.5/H);ppPass(mB,b[0][0]);
+    for(let i=0;i<b.length;i++){const bw=b[i][0].width,bh=b[i][0].height;
+      if(i>0){mL.uniforms.tD.value=b[i-1][0].texture;mL.uniforms.dir.value.set(0,0);ppPass(mL,b[i][0]);}
+      mL.uniforms.tD.value=b[i][0].texture;mL.uniforms.dir.value.set(1/bw,0);ppPass(mL,b[i][1]);
+      mL.uniforms.tD.value=b[i][1].texture;mL.uniforms.dir.value.set(0,1/bh);ppPass(mL,b[i][0]);}
+    u.b0.value=b[0][0].texture;u.b1.value=b[Math.min(1,b.length-1)][0].texture;u.b2.value=b[b.length-1][0].texture;}
   ppPass(PP.mF,null);
 }
 /* da chiamare quando cambia la qualità o le dimensioni */
@@ -5117,7 +5169,7 @@ function gfxFrame(dt){
   else if(WD.crash)GFX.car.value.set(0,-1e4,0);
   grassUpdate();
   if(PP.ok){const v=V.v.length();PP.mF.uniforms.spd.value=GFX.lv>=2&&!WD.paused?c01((v-30)/50)*.9:0;}
-  gfxRender(dt);
+  ppScale(dt);gfxRender(dt);
 }
 if(window.__T){window.__T.GFX=GFX;window.__T.PP=PP;}
 
@@ -5148,15 +5200,16 @@ function crashCheck(dt,inp){
   if(!why&&gnd&&CR.airT>.25){nAt(V.p.x,V.p.z,_n);const vn=-CR.vAir.dot(_n),lim=(c.moto==='enduro'?11.5:9)+(real?0:4);if(vn>lim)why='atterraggio';}
   if(gnd)CR.airT=0;else{CR.airT=V.air;CR.vAir.copy(V.v);}
   /* moto ribaltata davvero (solo appoggiata: in aria può girare quanto vuole) */
-  if(!why&&gnd&&ey.y<.55&&sp>.8)why='ribaltata';
+  nAt(V.p.x,V.p.z,_n);const slope=Math.acos(clamp(_n.y,-1,1));
+  if(!why&&gnd&&ey.dot(_n)<.5&&sp>.8)why='ribaltata';
   if(!why&&real&&sp>6&&gnd){
     /* la moto va di traverso: la gomma ha mollato (troppa piega, gas sullo sterrato, freno dietro in curva) */
-    const beta=Math.atan2(Math.abs(vl),Math.max(.5,Math.abs(vf)));
-    CR.slipT=beta>.5?CR.slipT+dt:Math.max(0,CR.slipT-dt*2);
+    const beta=Math.atan2(Math.abs(vl),Math.max(.5,Math.abs(vf))),sf=SURF[surfAt(V.p.x,V.p.z)]||SURF[1],loose=!sf.a,bl=.5+(loose?.22:0)+.25*c01((slope-.25)/.5);
+    CR.slipT=beta>bl?CR.slipT+dt:Math.max(0,CR.slipT-dt*2);
     /* anteriore bloccata con la moto in piega: si chiude lo sterzo */
     const w0=V.wh[0],lk=w0.contact&&Math.abs(w0.om*VP.rw)<Math.abs(vf)*.3&&inp.brk>.4&&Math.abs(c.leanNow())>.3;
     CR.lockT=lk?CR.lockT+dt:0;
-    if(CR.slipT>.3)why='scivolata';else if(CR.lockT>.12)why='anteriore';
+    if(CR.slipT>(loose?.5:.3))why='scivolata';else if(CR.lockT>.12)why='anteriore';
   }else{CR.slipT=0;CR.lockT=0;}
   if(why)crashStart(why);
 }
@@ -13246,7 +13299,7 @@ function ccCatGrid(){
   const APK=!!window.AndroidApp;
   const DECK=location.hostname==='127.0.0.1'&&location.port==='47831';
   /* Steam Deck: barra con il titolo e la versione, così si vede subito che l'aggiornamento automatico è arrivato */
-  if(DECK){const d=document.createElement('div');d.id='deckBar';d.textContent='OFFICINA MOTORI  ·  Steam Deck  ·  versione 1.22.0';
+  if(DECK){const d=document.createElement('div');d.id='deckBar';d.textContent='OFFICINA MOTORI  ·  Steam Deck  ·  versione 1.23.0';
     if(document.body)document.body.prepend(d);else addEventListener('DOMContentLoaded',()=>document.body.prepend(d));}
   if(!APK&&'serviceWorker' in navigator){
     addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').then(reg=>{

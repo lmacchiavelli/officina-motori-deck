@@ -1,1 +1,1 @@
-1.22.0 officina-f10cc12fa4
+1.23.0 officina-72516086fa

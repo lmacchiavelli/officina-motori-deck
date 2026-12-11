@@ -18,7 +18,7 @@ porta_aperta(){ (exec 3<>"/dev/tcp/127.0.0.1/$PORTA") 2>/dev/null; }
 
 SRV=""
 if ! porta_aperta; then
-  # server del gioco: serve i file e salva le opzioni per il lanciatore (limite FPS)
+  # server del gioco: serve i file e salva le opzioni per il lanciatore (limite FPS, motore grafico)
   python3 "$DIR/server.py" "$GIOCO" "$DIR/opzioni.txt" "$PORTA" >>"$LOG" 2>&1 &
   SRV=$!
   for i in $(seq 1 30); do porta_aperta && break; sleep 0.1; done
@@ -56,6 +56,22 @@ echo "cache del browser svuotata, versione $VER" >>"$LOG"
 SBLOCCA=0
 if grep -q '^fps=max' "$DIR/opzioni.txt" 2>/dev/null; then SBLOCCA=1; echo "fps sbloccati" >>"$LOG"; fi
 
+# motore grafico scelto nel gioco (Impostazioni, Grafica): OpenGL o Vulkan.
+# Con Vulkan il gioco deve confermare di aver disegnato; se l'ultima volta non l'ha fatto, si torna da soli a OpenGL.
+GPU=gl
+grep -q '^gpu=vulkan' "$DIR/opzioni.txt" 2>/dev/null && GPU=vulkan
+if [ "$GPU" = vulkan ] && [ -f "$DIR/vulkan_in_prova" ]; then
+  echo "Vulkan l'ultima volta non e partito: torno a OpenGL" >>"$LOG"
+  GPU=gl; rm -f "$DIR/vulkan_in_prova"
+  if grep -q '^gpu=' "$DIR/opzioni.txt" 2>/dev/null; then sed -i 's/^gpu=.*/gpu=gl/' "$DIR/opzioni.txt"; else echo 'gpu=gl' >>"$DIR/opzioni.txt"; fi
+fi
+VK=()
+if [ "$GPU" = vulkan ] && [ "$APP" != org.mozilla.firefox ]; then
+  touch "$DIR/vulkan_in_prova"
+  VK=(--use-angle=vulkan --enable-features=Vulkan,DefaultANGLEVulkan,VulkanFromANGLE --ignore-gpu-blocklist)
+  echo "motore grafico: Vulkan" >>"$LOG"
+else echo "motore grafico: OpenGL" >>"$LOG"; fi
+
 if [ "$APP" = org.mozilla.firefox ]; then
   if [ "$SBLOCCA" = 1 ]; then echo 'user_pref("layout.frame_rate", 0);' > "$PROF/user.js"
   else echo 'user_pref("layout.frame_rate", -1);' > "$PROF/user.js"; fi
@@ -66,5 +82,5 @@ else
   flatpak run "$APP" --kiosk --no-first-run --no-default-browser-check \
     --user-data-dir="$PROF" --force-device-scale-factor=1.25 \
     --disable-features=Translate --autoplay-policy=no-user-gesture-required \
-    "${EXTRA[@]}" "$URL" >>"$LOG" 2>&1
+    "${EXTRA[@]}" "${VK[@]}" "$URL" >>"$LOG" 2>&1
 fi
